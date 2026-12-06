@@ -663,7 +663,7 @@
       chatEl.replaceChildren();
 
       const { data, error } = await supabase.from("guestbook_messages")
-        .select("*")
+        .select("id, room, username, content, created_at, is_deleted")
         .eq("room", currentRoom)
         .eq("is_deleted", false)
         .gte("created_at", get24hCutoffISO())
