@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>SHINYSIDE test</title><link rel="stylesheet" href="sstest.css"></head><body><div class="wrap">
+<h1>SHINYSIDE</h1><p class="sub">Test build. Pick your name.</p>
+<div id="me" class="card" hidden></div>
+<div id="pick" class="card">
+ <label>Your name</label><input id="h" maxlength="20" autocomplete="off" placeholder="2 to 20 characters">
+ <button id="today">Play as this name today</button>
+ <button id="keep" class="alt">Keep this name</button>
+ <div id="keepf" hidden>
+  <label>Email (for getting your name back)</label><input id="e" type="email" autocomplete="email">
+  <label>4-digit code</label><input id="c" inputmode="numeric" maxlength="4" autocomplete="off">
+  <button id="save">Save my name</button>
+ </div>
+ <div class="msg" id="m"></div>
+</div>
+<div id="back" class="card"><b>Already have a name?</b>
+ <input id="lh" placeholder="Name" maxlength="20"><input id="lc" inputmode="numeric" maxlength="4" placeholder="4-digit code">
+ <button id="login" class="alt">Get back in</button><div class="msg" id="lm"></div></div>
+<p class="sub"><a href="sstest-leaderboard.html">Leaderboards</a> · <a href="sstest-tv.html?screen=1">TV page</a></p>
+<p class="test">Test build. Names and scores here may be wiped any time.</p></div>
+<script src="sstest.js"></script><script>
+var $=function(i){return document.getElementById(i)};
+function show(r){ssSetTok(r.token);refresh()}
+function refresh(){var t=ssTok();if(!t)return;ssRpc('ss_me',{p_token:t}).then(function(r){
+ if(!r||!r.ok){ssSetTok(null);return}
+ $('me').hidden=false;$('pick').hidden=true;$('back').hidden=true;
+ $('me').innerHTML='You are <b>'+ssEsc(r.handle)+'</b> ('+(r.kind==='saved'?'saved name':'day pass')+')<br><button id="out" class="alt">Not me</button>'+(r.kind==='day'?'':'')+'<button id="del" class="alt">Delete my name and scores</button>';
+ $('out').onclick=function(){ssSetTok(null);location.reload()};
+ $('del').onclick=function(){if(confirm('Delete your name and all scores?'))ssRpc('ss_delete_me',{p_token:t}).then(function(){ssSetTok(null);location.reload()})};
+})}
+$('today').onclick=function(){ssRpc('ss_claim_day',{p_handle:$('h').value.trim()}).then(function(r){r&&r.ok?show(r):$('m').textContent=ssMsg(r)})};
+$('keep').onclick=function(){$('keepf').hidden=false};
+$('save').onclick=function(){ssRpc('ss_claim_saved',{p_handle:$('h').value.trim(),p_email:$('e').value.trim(),p_code:$('c').value.trim()}).then(function(r){r&&r.ok?show(r):$('m').textContent=ssMsg(r)})};
+$('login').onclick=function(){ssRpc('ss_login',{p_handle:$('lh').value.trim(),p_code:$('lc').value.trim()}).then(function(r){r&&r.ok?show(r):$('lm').textContent=ssMsg(r)})};
+refresh();
+</script></body></html>
