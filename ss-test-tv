@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>SHINYSIDE TV</title><link rel="stylesheet" href="sstest.css">
+<style>body{overflow:hidden}.tv{padding:3vw;height:100vh}.tv h1{font-size:5vw}.tv table{font-size:3vw}.scr{position:fixed;right:2vw;bottom:1vw;color:#555;font-size:1.2vw}</style></head><body>
+<div class="tv"><h1 id="t"></h1><div id="b"></div></div><div class="scr" id="s"></div>
+<script src="sstest.js"></script><script>
+// Screen setting: tv.html?screen=1..4. Each screen rotates through its own games.
+var screen=Math.min(4,Math.max(1,parseInt(new URLSearchParams(location.search).get('screen'))||1));
+var plan={1:['perfect_pour','hop_match'],2:['hop_drop','hop_eater'],3:['bar_run','hop_snake'],4:['perfect_pour','hop_drop']};
+var list=plan[screen],i=0;
+function tick(){var g=list[i%list.length];i++;
+ document.getElementById('t').textContent=SS_GAMES[g]+' · Today';
+ ssBoard(g,'day',document.getElementById('b'));}
+document.getElementById('s').textContent='Screen '+screen;
+tick();setInterval(tick,12000);
+</script></body></html>
