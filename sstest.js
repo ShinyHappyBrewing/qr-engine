@@ -13,10 +13,11 @@ function ssTok(){try{return localStorage.getItem('ss_test_token')}catch(e){retur
 function ssSetTok(t){try{t?localStorage.setItem('ss_test_token',t):localStorage.removeItem('ss_test_token')}catch(e){}}
 function ssRows(d){return Array.isArray(d)?d:(d&&(d.rows||d.board)||[])}
 function ssEsc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ssBadge(b){return b==='owner'?' <span class="bdg own">OWNER</span>':b==='founder'?' <span class="bdg fnd">FOUNDER</span>':''}
 function ssBoard(game,period,el){
   ssRpc('ss_leaderboard',{p_game:game,p_period:period}).then(function(d){
     var rows=ssRows(d);
     if(!rows.length){el.innerHTML='<p class="sub">No scores yet. Be the first.</p>';return}
-    el.innerHTML='<table>'+rows.map(function(r){return '<tr><td>'+ssEsc(r.rank)+'</td><td>'+ssEsc(r.handle)+'</td><td style="text-align:right">'+ssEsc(r.value!=null?r.value:r.score)+'</td></tr>'}).join('')+'</table>';
+    el.innerHTML='<table>'+rows.map(function(r){return '<tr><td>'+ssEsc(r.rank)+'</td><td>'+ssEsc(r.handle)+ssBadge(r.badge)+'</td><td style="text-align:right">'+ssEsc(r.value!=null?r.value:r.score)+'</td></tr>'}).join('')+'</table>';
   });
 }
