@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>SHINYSIDE check-in</title><link rel="stylesheet" href="sstest.css">
+<style>.big{font-size:1.5rem;font-weight:700;margin:8px 0}.pulse{border:2px solid var(--blue);border-radius:14px;padding:22px 14px;text-align:center}.pulse .who{font-size:2rem;color:var(--blue);word-break:break-word}</style></head><body><div class="wrap">
+<h1>SHINYSIDE</h1><p class="sub">Check-in</p>
+<div id="card" class="card"><p class="sub">Checking you in...</p></div>
+<p class="sub"><a href="sstest-play.html">My name</a> · <a href="sstest-leaderboard.html">Leaderboards</a></p>
+<p class="test">Test build.</p></div>
+<script src="sstest.js"></script><script>
+var $=function(i){return document.getElementById(i)},card=$('card'),poll=null;
+var code=new URLSearchParams(location.search).get('c')||'';
+function show(h){card.innerHTML=h}
+function idScreen(handle){
+ show('<div class="pulse"><div class="big">Show this screen to the bartender</div><div class="who">'+ssEsc(handle)+'</div><p class="sub">Have your ID ready. This only happens the first time.</p></div>');
+}
+function watch(){
+ var t=ssTok();if(!t)return;
+ clearInterval(poll);
+ poll=setInterval(function(){ssRpc('ss_checkin_status',{p_token:t}).then(function(s){
+  if(!s||!s.ok){clearInterval(poll);ssSetTok(null);show('<div class="big">Your name was removed.</div><p class="sub">Ask the bartender if you have questions.</p>');return}
+  if(!s.needs_id){clearInterval(poll);show('<div class="big ok">You are checked in. Cheers!</div><p class="sub">'+ssEsc(s.handle)+' · visit '+ssEsc(s.visits)+'</p>')}
+ })},4000)}
+function run(){
+ var t=ssTok();
+ if(!t){show('<div class="big">Sign in first</div><p class="sub">Open <a href="sstest-play.html">your name page</a>, get back in with your name and code, then scan the screen again.</p>');return}
+ if(!code){show('<div class="big">Scan the QR code on the TV</div><p class="sub">This page needs the code from the screen.</p>');return}
+ ssRpc('ss_check_in',{p_token:t,p_code:code}).then(function(r){
+  if(r&&r.ok){
+   ssRpc('ss_checkin_status',{p_token:t}).then(function(s){
+    if(s&&s.ok&&s.needs_id){idScreen(s.handle);watch()}
+    else show('<div class="big ok">'+(r.already?'You are already checked in today.':'You are checked in. Cheers!')+'</div><p class="sub">'+(s&&s.handle?ssEsc(s.handle)+' · ':'')+'visit '+ssEsc(r.visits)+'</p>')})
+   return}
+  var m={no_session:'Your session expired. Open your name page and get back in.',day_pass:'Day passes cannot check in. Keep your name first, on your name page.',bad_code:'That code is old. Scan the screen again.',network:'Could not reach the server.'};
+  show('<div class="big">Not checked in</div><p class="msg">'+ssEsc(m[r&&r.reason]||'Something went wrong.')+'</p>')})}
+run();
+</script></body></html>
