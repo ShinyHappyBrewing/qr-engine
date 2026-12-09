@@ -22,7 +22,8 @@ function watch(){
 function run(){
  var t=ssTok();
  if(!t){show('<div class="big">Sign in first</div><p class="sub">Open <a href="sstest-play.html">your name page</a>, get back in with your name and code, then scan the screen again.</p>');return}
- if(!code){show('<div class="big">Scan the QR code on the TV</div><p class="sub">This page needs the code from the screen.</p>');return}
+ if(!code){show('<div class="big">Check in</div><p class="sub">Scan the QR code on the TV with your phone camera, or type the code shown under it.</p><input id="mc" maxlength="10" autocomplete="off" autocapitalize="off" placeholder="Code from the TV"><button id="mgo">Check in</button><div class="msg" id="mm"></div>');
+  $('mgo').onclick=function(){var c=$('mc').value.trim().toLowerCase();if(!c){$('mm').textContent='Type the code first.';return}location.href='sstest-checkin.html?c='+encodeURIComponent(c)};return}
  ssRpc('ss_check_in',{p_token:t,p_code:code}).then(function(r){
   if(r&&r.ok){
    ssRpc('ss_checkin_status',{p_token:t}).then(function(s){
