@@ -2,7 +2,21 @@
 <meta name="robots" content="noindex,nofollow"><title>SHINYSIDE TV</title><link rel="stylesheet" href="sstest.css">
 <style>body{overflow:hidden}.tv{padding:3vw;height:100vh}.tv h1{font-size:5vw}.tv table{font-size:3vw}.scr{position:fixed;right:2vw;bottom:1vw;color:#555;font-size:1.2vw}</style></head><body>
 <div class="tv"><h1 id="t"></h1><div id="b"></div></div><div class="scr" id="s"></div>
+<div id="ci" style="display:none;position:fixed;left:2vw;bottom:2vw;background:#fff;padding:1vw;border-radius:1vw;text-align:center;color:#000;font-weight:700;font-size:1.6vw"><div id="qr"></div><div style="margin-top:.5vw">Scan to check in</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="sstest.js"></script><script>
+// Check-in QR: only shows when the page address has ?key=... (the TV key). Without it, no QR.
+var tvKey=new URLSearchParams(location.search).get('key');
+var qrObj=null,lastCode='';
+function qrTick(){if(!tvKey||!window.QRCode)return;
+ ssRpc('ss_tv_code',{p_key:tvKey}).then(function(r){
+  if(!r||!r.ok){document.getElementById('ci').style.display='none';return}
+  if(r.code===lastCode)return;lastCode=r.code;
+  var url=new URL('sstest-checkin.html?c='+r.code,location.href).href;
+  var box=document.getElementById('qr');box.innerHTML='';
+  qrObj=new QRCode(box,{text:url,width:Math.round(window.innerWidth*0.14),height:Math.round(window.innerWidth*0.14),correctLevel:QRCode.CorrectLevel.M});
+  document.getElementById('ci').style.display='block'})}
+qrTick();setInterval(qrTick,15000);</script><script>
 // Screen setting: tv.html?screen=1..4. Each screen rotates through its own games.
 var screen=Math.min(4,Math.max(1,parseInt(new URLSearchParams(location.search).get('screen'))||1));
 var plan={1:['perfect_pour','hop_match'],2:['hop_drop','hop_eater'],3:['bar_run','hop_snake'],4:['perfect_pour','hop_drop']};
