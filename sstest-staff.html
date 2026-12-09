@@ -15,6 +15,14 @@
   <label for="why">Reason if you remove someone</label>
   <select id="why"><option>Under 21</option><option>Player asked</option><option>Inappropriate name</option><option>Other</option></select>
   <div id="players"></div></div>
+ <div class="card"><h2>Founders and badges</h2><p class="sub">Which email each badge belongs to, who is using it, and names still waiting for an email.</p>
+  <input id="fq" placeholder="Search by email, wall name or handle" autocomplete="off"><button id="ffind">Search</button>
+  <div id="fl"></div>
+  <details style="margin-top:10px"><summary>Add or change an email</summary>
+   <input id="fae" placeholder="Email" type="email"><input id="fan" placeholder="Name(s) for your records">
+   <select id="fag"><option value="wall">Founding Circle Wall</option><option value="table">Hometown Table</option><option value="wall+table">Both</option><option value="owner">Owner</option></select>
+   <input id="fas" inputmode="numeric" maxlength="2" value="1" placeholder="Badges for this email">
+   <button id="fadd">Save email</button></details></div>
  <div class="card"><h2>Recent scores</h2>
   <select id="game"><option value="">All games</option></select>
   <div id="scores"></div></div>
@@ -38,10 +46,10 @@ function start(email){call('ss_staff_list_players',{p_query:''}).then(function(r
  if(!r||!r.ok){out();$('lm').textContent='That account is not staff for SHINYSIDE.';return}
  $('login').hidden=true;$('app').hidden=false;$('who').textContent=email||'staff';
  var g=$('game');if(g.options.length<2)Object.keys(SS_GAMES).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=SS_GAMES[k];g.appendChild(o)});
- drawPlayers(r.players);loadScores()}).catch(function(){})}
+ drawPlayers(r.players);loadScores();loadF()}).catch(function(){})}
 function drawPlayers(list){var el=$('players');
  if(!list||!list.length){el.innerHTML='<p class="sub">No names found.</p>';return}
- el.innerHTML=list.map(function(p){return '<div class="row"><div><b>'+ssEsc(p.handle)+'</b> <span class="meta">'+(p.kind==='saved'?'saved':'day pass')+' · '+ssEsc(p.scores)+' scores</span><div class="meta">'+ssEsc(p.email||'no email')+' · '+ssEsc(String(p.created_at).slice(0,10))+'</div></div><button class="btn danger" data-id="'+ssEsc(p.id)+'" data-h="'+ssEsc(p.handle)+'">Remove</button></div>'}).join('')}
+ el.innerHTML=list.map(function(p){return '<div class="row"><div><b>'+ssEsc(p.handle)+'</b>'+ssBadge(p.badge)+' <span class="meta">'+(p.kind==='saved'?'saved':'day pass')+' · '+ssEsc(p.scores)+' scores</span><div class="meta">'+ssEsc(p.email||'no email')+' · '+ssEsc(String(p.created_at).slice(0,10))+(p.badge_revoked?' · badge released':'')+'</div></div><div>'+(p.badge||p.badge_revoked?'<button class="btn" data-rv="'+ssEsc(p.id)+'" data-set="'+(p.badge_revoked?'0':'1')+'">'+(p.badge_revoked?'Restore badge':'Release badge')+'</button> ':'')+'<button class="btn danger" data-id="'+ssEsc(p.id)+'" data-h="'+ssEsc(p.handle)+'">Remove</button></div></div>'}).join('')}
 function search(){call('ss_staff_list_players',{p_query:$('q').value.trim()}).then(function(r){if(r&&r.ok)drawPlayers(r.players);else say('Not allowed.')}).catch(function(){})}
 $('find').onclick=search;
 $('players').onclick=function(e){var b=e.target.closest('button[data-id]');if(!b)return;
@@ -49,6 +57,21 @@ $('players').onclick=function(e){var b=e.target.closest('button[data-id]');if(!b
  if(t===null)return;
  call('ss_staff_delete_player',{p_id:b.dataset.id,p_confirm:t,p_reason:$('why').value}).then(function(r){
   if(r&&r.ok){say('Removed '+h+'.');search();loadScores()}else say(r&&r.reason==='confirm'?'Name did not match. Nothing was removed.':'Could not remove.')}).catch(function(){})};
+function loadF(){call('ss_staff_founders',{p_query:$('fq').value.trim()}).then(function(r){var el=$('fl');
+ if(!r||!r.ok){el.innerHTML='';return}
+ if(!r.rows.length){el.innerHTML='<p class="sub">Nothing found.</p>';return}
+ el.innerHTML=r.rows.map(function(f){var grp={wall:'Wall',table:'Hometown Table','wall+table':'Wall + Table',owner:'Owner'}[f.grp]||f.grp;
+  var pl=(f.players||[]).map(function(x){return ssEsc(x.handle)+(x.badge?'':' (no badge)')+(x.revoked?' (released)':'')}).join(', ');
+  var head='<b>'+ssEsc(f.names||'')+'</b> <span class="meta">'+ssEsc(grp)+' · '+ssEsc(f.slots)+' badge'+(f.slots>1?'s':'')+'</span>';
+  if(!f.email)return '<div class="row"><div>'+head+'<div class="meta">Waiting for an email</div></div><div><input data-fe="'+ssEsc(f.id)+'" placeholder="Email" style="width:190px;margin:0 6px 0 0"><button class="btn" data-fset="'+ssEsc(f.id)+'">Add email</button></div></div>';
+  return '<div class="row"><div>'+head+'<div class="meta">'+ssEsc(f.email)+'</div><div class="meta">Using it: '+(pl||'nobody yet')+'</div></div></div>'}).join('')}).catch(function(){})}
+$('ffind').onclick=loadF;
+$('fl').onclick=function(e){var b=e.target.closest('button[data-fset]');if(!b)return;
+ var inp=document.querySelector('input[data-fe="'+b.dataset.fset+'"]');
+ call('ss_staff_founder_set_email',{p_id:b.dataset.fset,p_email:inp.value.trim()}).then(function(r){say(r&&r.ok?'Email added.':r&&r.reason==='email'?'That email does not look right.':'Could not add that email.');loadF()}).catch(function(){})};
+$('fadd').onclick=function(){call('ss_staff_founder_add',{p_email:$('fae').value.trim(),p_slots:parseInt($('fas').value)||1,p_grp:$('fag').value,p_names:$('fan').value.trim()}).then(function(r){say(r&&r.ok?'Saved.':'Could not save. Check the email and badge count.');if(r&&r.ok){$('fae').value='';$('fan').value='';loadF()}}).catch(function(){})};
+$('players').addEventListener('click',function(e){var b=e.target.closest('button[data-rv]');if(!b)return;
+ call('ss_staff_badge_revoke',{p_player:b.dataset.rv,p_revoke:b.dataset.set==='1'}).then(function(r){say(r&&r.ok?(b.dataset.set==='1'?'Badge released.':'Badge restored.'):'Could not change that badge.');search();loadF()}).catch(function(){})});
 function loadScores(){call('ss_staff_list_scores',{p_game:$('game').value||null,p_limit:50}).then(function(r){
  var el=$('scores');if(!r||!r.ok){el.innerHTML='';return}
  if(!r.scores.length){el.innerHTML='<p class="sub">No scores yet.</p>';return}
