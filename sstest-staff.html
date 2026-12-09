@@ -9,6 +9,7 @@
 </div>
 <div id="app" hidden>
  <p class="sub">Signed in as <span id="who"></span> · <a href="#" id="out">sign out</a></p>
+ <div class="card"><h2>ID checks waiting</h2><p class="sub">First check-in only. Check the ID before you tap.</p><div id="idq"></div></div>
  <div class="card"><h2>Names</h2>
   <input id="q" placeholder="Search by name or email" autocomplete="off"><button id="find">Search</button>
   <label for="why">Reason if you remove someone</label>
@@ -56,5 +57,15 @@ function loadScores(){call('ss_staff_list_scores',{p_game:$('game').value||null,
 $('game').onchange=loadScores;
 $('scores').onclick=function(e){var b=e.target.closest('button[data-sid]');if(!b)return;
  call('ss_staff_hide_score',{p_id:b.dataset.sid,p_hide:b.dataset.hide==='1'}).then(function(r){if(r&&r.ok){say(b.dataset.hide==='1'?'Score hidden from boards.':'Score restored.');loadScores()}else say('Could not change that score.')}).catch(function(){})};
+function loadQueue(){if(!JWT||$('app').hidden)return;call('ss_staff_id_queue',{}).then(function(r){var el=$('idq');
+ if(!r||!r.ok){el.innerHTML='';return}
+ if(!r.rows.length){el.innerHTML='<p class="sub">Nobody waiting.</p>';return}
+ el.innerHTML=r.rows.map(function(p){return '<div class="row"><div><b>'+ssEsc(p.handle)+'</b><div class="meta">checked in '+ssEsc(String(p.since||'').slice(11,16))+' UTC</div></div><div><button class="btn" data-ok="'+ssEsc(p.id)+'">ID checked, OK</button> <button class="btn danger" data-no="'+ssEsc(p.id)+'" data-h="'+ssEsc(p.handle)+'">Under 21 / no ID</button></div></div>'}).join('')}).catch(function(){})}
+$('idq').onclick=function(e){var ok=e.target.closest('button[data-ok]'),no=e.target.closest('button[data-no]');
+ if(ok){call('ss_staff_id_ok',{p_id:ok.dataset.ok}).then(function(r){say(r&&r.ok?'ID marked as checked.':'Could not update that one.');loadQueue()}).catch(function(){})}
+ if(no){if(!confirm('Remove '+no.dataset.h+'? This wipes the name and all scores and cannot be undone.'))return;
+  call('ss_staff_id_fail',{p_id:no.dataset.no}).then(function(r){say(r&&r.ok?'Removed '+no.dataset.h+'.':'Could not remove that one.');loadQueue();search()}).catch(function(){})}};
+setInterval(loadQueue,8000);
+var _start=start;start=function(e){_start(e);setTimeout(loadQueue,600)};
 if(JWT)start('');
 </script></body></html>
