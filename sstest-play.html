@@ -25,7 +25,7 @@ function refresh(){var t=ssTok();if(!t)return;ssRpc('ss_me',{p_token:t}).then(fu
  if(!r||!r.ok){ssSetTok(null);return}
  $('me').hidden=false;$('pick').hidden=true;$('back').hidden=true;
  var up=r.kind==='day'?'<button id="upb">Keep this name</button><div id="upf" hidden><label>Email (for getting your name back)</label><input id="ue" type="email" autocomplete="email"><label>4-digit code</label><input id="uc" inputmode="numeric" maxlength="4" autocomplete="off"><label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="a2" style="width:auto;margin-top:3px"> <span>I am 21 or older</span></label><button id="ups">Save my name</button></div><div class="msg" id="um"></div>':'';
- $('me').innerHTML='You are <b>'+ssEsc(r.handle)+'</b> ('+(r.kind==='saved'?'saved name':'day pass')+')<br>'+up+(r.kind==='saved'?'<a href="sstest-checkin.html"><button type="button">Check in at the taproom</button></a>':'')+'<button id="out" class="alt">Not me</button><button id="del" class="alt">Delete my name and scores</button>';
+ $('me').innerHTML='You are <b>'+ssEsc(r.handle)+'</b>'+ssBadge(r.badge)+' ('+(r.kind==='saved'?'saved name':'day pass')+')<br>'+up+(r.kind==='saved'?'<a href="sstest-checkin.html"><button type="button">Check in at the taproom</button></a>':'')+'<button id="out" class="alt">Not me</button><button id="del" class="alt">Delete my name and scores</button>';
  if(r.kind==='day'){
   $('upb').onclick=function(){$('upf').hidden=false;$('upb').hidden=true};
   $('ups').onclick=function(){ssRpc('ss_save_name',{p_token:t,p_email:$('ue').value.trim(),p_code:$('uc').value.trim(),p_age21:$('a2').checked}).then(function(x){x&&x.ok?refresh():$('um').textContent=ssMsg(x)})};
