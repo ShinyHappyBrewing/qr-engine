@@ -18,3 +18,4 @@ td,th{padding:8px 6px;border-bottom:1px solid #2c2c2c;text-align:left}
 .tabs button.on{background:var(--blue);color:#000}
 .tabs button:not(.on){background:transparent;color:var(--blue);border:1px solid var(--blue)}
 .test{font-size:.75rem;color:var(--dim);text-align:center;margin-top:24px}
+.bdg{display:inline-block;font-size:.65em;font-weight:800;letter-spacing:.06em;padding:2px 6px;border-radius:6px;vertical-align:middle}.bdg.fnd{background:#d4af37;color:#000}.bdg.own{background:var(--blue);color:#000}
