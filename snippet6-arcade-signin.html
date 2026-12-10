@@ -1,0 +1,101 @@
+<div id="ssPP" style="max-width:412px;margin:14px auto;padding:12px;background:#111;border:1px solid #2c2c2c;border-radius:12px;font-family:Arial,sans-serif;color:#f4fbff;text-align:center;font-size:14px">
+<div id="ssPPin">
+<div style="margin-bottom:6px;color:#00A9CE;font-weight:bold;font-size:16px">Get on the SHINYSIDE leaderboard</div>
+<label for="ssPPn" style="display:block;text-align:left;font-size:13px;color:#cfe;margin-top:4px">Your SHINYSIDE name</label>
+<input id="ssPPn" maxlength="20" autocomplete="off" style="width:100%;padding:10px;margin:2px 0 8px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;font-size:16px;box-sizing:border-box">
+<label for="ssPPc" style="display:block;text-align:left;font-size:13px;color:#cfe;margin-top:4px">4-digit code (saved names only)</label>
+<input id="ssPPc" maxlength="4" inputmode="numeric" autocomplete="off" style="width:100%;padding:10px;margin:2px 0 8px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;font-size:16px;box-sizing:border-box">
+<button id="ssPPlog" type="button" style="width:100%;padding:11px;margin-top:6px;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer;border:0;background:#00A9CE;color:#000">Sign in with my name and code</button>
+<button id="ssPPday" type="button" style="width:100%;padding:11px;margin-top:6px;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer;border:1px solid #00A9CE;background:transparent;color:#00A9CE">Just play today (no code needed)</button>
+<a href="#" id="ssPPnew" style="display:block;margin-top:10px;color:#00A9CE">Create a saved name</a>
+<div id="ssPPsv" style="display:none">
+<label for="ssPPe" style="display:block;text-align:left;font-size:13px;color:#cfe;margin-top:4px">Email (to get your name back if you forget your code)</label>
+<input id="ssPPe" type="email" autocomplete="email" style="width:100%;padding:10px;margin:2px 0 8px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;font-size:16px;box-sizing:border-box">
+<div style="font-size:12px;color:#9ab;text-align:left;margin-bottom:4px">Pick your name and a 4-digit code in the boxes above.</div>
+<label style="display:flex;gap:8px;align-items:flex-start;text-align:left;margin:6px 0;font-size:14px"><input type="checkbox" id="ssPPa1" style="width:auto;margin-top:3px"> <span>I am 21 or older</span></label><button id="ssPPsave" type="button" style="width:100%;padding:11px;margin-top:6px;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer;border:0;background:#00A9CE;color:#000">Save my name</button>
+</div>
+</div>
+<div id="ssPPme" style="display:none"></div>
+<div id="ssPPmsg" style="min-height:18px;margin-top:6px;color:#ffb347;font-size:13px"></div>
+</div>
+<script>
+(function(){
+var U='https://wowdmkxuwysuihgoklki.supabase.co',K='sb_publishable_nlHqvZhnjR3PO-HsqgY2qw_aCw2yF4Y',TK='ss_test_token';
+var E=function(i){return document.getElementById(i)};
+function rpc(fn,a){return fetch(U+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:true,headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify(a)}).then(function(r){return r.json()}).catch(function(){return {ok:false,reason:'network'}})}
+function tok(){try{return localStorage.getItem(TK)}catch(e){return null}}
+function setTok(t){try{t?localStorage.setItem(TK,t):localStorage.removeItem(TK)}catch(e){}}
+function say(t){E('ssPPmsg').textContent=t}
+var R={taken:'That name is taken.',taken_today:'Someone has that name today.',length:'Names are 2 to 20 characters.',characters:'Letters, numbers, spaces, dot, dash, underscore only.',not_allowed:'That name is not allowed.',reserved:'That name is reserved.',locked:'Too many wrong tries. Wait 15 minutes.',wrong:'Name or code is wrong.',age:'You must be 21 or older to save a name.',email:'That email does not look right.',code:'Code must be exactly 4 digits.',onsite:'We are open! To save a name, be in the taproom and type the code shown on the TV.',network:'Could not reach the server.'};
+function tvv(){var e=E('ssPPtv');return e?e.value.trim():null}
+function needTv(){if(!E('ssPPtv')){var m=E('ssPPmsg'),i=document.createElement('input');i.id='ssPPtv';i.placeholder='TV code';i.autocomplete='off';i.setAttribute('autocapitalize','off');i.style.cssText='width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #444;background:#000;color:#fff;font-size:16px;box-sizing:border-box';m.parentNode.insertBefore(i,m);var bt=document.createElement('button');bt.type='button';bt.id='ssPPscan';bt.textContent='Scan the TV';bt.style.cssText='width:100%;padding:10px;margin:0 0 6px;border-radius:8px;border:1px solid #00A9CE;background:#000;color:#00A9CE;font-size:16px';bt.onclick=function(){scanTv(i,m)};m.parentNode.insertBefore(bt,m)}}
+
+function codeFrom(t){try{var u=new URL(t,location.href),c=u.searchParams.get('c');if(c&&/^[a-z0-9]{3,10}$/i.test(c))return c.toLowerCase()}catch(e){}return /^[a-z0-9]{3,10}$/i.test(t)?t.toLowerCase():null}
+function loadQr(cb){if(window.jsQR)return cb();var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js';s.onload=cb;s.onerror=function(){var t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';t.onload=cb;t.onerror=cb;document.head.appendChild(t)};document.head.appendChild(s)}
+function scanTv(inp,msg){
+ var st=null,on=false,box=document.getElementById('ssPPscanbox');
+ function stop(){on=false;if(st){st.getTracks().forEach(function(x){x.stop()});st=null}var b=document.getElementById('ssPPscanbox');if(b)b.remove()}
+ if(box){stop();return}
+ loadQr(function(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.jsQR){msg.textContent='Camera scanning is not available here. Type the code from the TV.';return}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(function(s){
+   st=s;on=true;box=document.createElement('div');box.id='ssPPscanbox';box.innerHTML='<video playsinline muted style="width:100%;border-radius:12px;background:#000"></video>';
+   inp.parentNode.insertBefore(box,inp.nextSibling.nextSibling||inp.nextSibling);var v=box.firstChild;v.srcObject=s;v.play();
+   var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+   (function loop(){if(!on)return;
+    if(v.readyState>=2&&v.videoWidth){var w=Math.min(640,v.videoWidth),h=Math.round(w*v.videoHeight/v.videoWidth);cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);
+     var r=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
+     if(r&&r.data){var c=codeFrom(r.data);if(c){inp.value=c;stop();msg.textContent='Got the TV code. Tap Save again.';return}msg.textContent='That QR code is not the TV code.'}}
+    requestAnimationFrame(loop)})()
+  }).catch(function(){msg.textContent='Camera is blocked. Allow the camera for this page, or type the code from the TV.'})})}
+function who(){var t=tok();if(!t){E('ssPPin').style.display='';E('ssPPme').style.display='none';return}
+ rpc('ss_me',{p_token:t}).then(function(r){if(!r||!r.ok){setTok(null);who();return}
+  E('ssPPin').style.display='none';var m=E('ssPPme');m.style.display='';
+  var up=r.kind==='day'?'<div style="margin-top:8px"><a href="#" id="ssPPkeep" style="color:#00A9CE">Keep this name and my scores</a></div><div id="ssPPkf" style="display:none"><label for="ssPPue" style="display:block;text-align:left;font-size:13px;color:#cfe;margin-top:4px">Email (to get your name back)</label><input id="ssPPue" type="email" autocomplete="email" style="width:100%;padding:10px;margin:2px 0 8px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;font-size:16px;box-sizing:border-box"><label for="ssPPuc" style="display:block;text-align:left;font-size:13px;color:#cfe;margin-top:4px">Pick a 4-digit code</label><input id="ssPPuc" maxlength="4" inputmode="numeric" autocomplete="off" style="width:100%;padding:10px;margin:2px 0 8px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;font-size:16px;box-sizing:border-box"><label style="display:flex;gap:8px;align-items:flex-start;text-align:left;margin:6px 0;font-size:14px"><input type="checkbox" id="ssPPa2" style="width:auto;margin-top:3px"> <span>I am 21 or older</span></label><button id="ssPPus" type="button" style="width:100%;padding:11px;margin-top:6px;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer;border:0;background:#00A9CE;color:#000">Save my name</button></div>':'';
+  m.innerHTML='Playing as <b></b> <a href="#" id="ssPPout" style="color:#00A9CE">not me</a>'+up;
+  m.querySelector('b').textContent=r.handle;
+  E('ssPPout').onclick=function(e){e.preventDefault();setTok(null);who()};
+  if(r.kind==='day'){E('ssPPkeep').onclick=function(e){e.preventDefault();E('ssPPkf').style.display=''};
+   E('ssPPus').onclick=function(){rpc('ss_save_name',{p_token:t,p_email:E('ssPPue').value.trim(),p_code:E('ssPPuc').value.trim(),p_age21:E('ssPPa2').checked,p_tv:tvv()}).then(function(x){if(x&&x.ok){say('Saved! Your name and scores are yours now.');who()}else{if(x&&x.reason==='onsite')needTv();say(R[x&&x.reason]||'Something went wrong.')}})}}
+ })}
+E('ssPPday').onclick=function(){rpc('ss_claim_day',{p_handle:E('ssPPn').value.trim()}).then(done)};
+E('ssPPlog').onclick=function(){var c=E('ssPPc').value.trim();if(!c){say('Enter your 4-digit code, or tap Just play today.');return}rpc('ss_login',{p_handle:E('ssPPn').value.trim(),p_code:c}).then(done)};
+E('ssPPnew').onclick=function(e){e.preventDefault();E('ssPPsv').style.display=''};
+E('ssPPsave').onclick=function(){rpc('ss_claim_saved',{p_handle:E('ssPPn').value.trim(),p_email:E('ssPPe').value.trim(),p_code:E('ssPPc').value.trim(),p_age21:E('ssPPa1').checked,p_tv:tvv()}).then(done)};
+function done(r){if(r&&r.ok){setTok(r.token);say('');who()}else{if(r&&r.reason==='onsite')needTv();say(R[r&&r.reason]||'Something went wrong.')}}
+function num(id){var el=E(id);return el?parseInt(el.textContent.replace(/[^0-9]/g,''),10)||0:0}
+function post(game,score,streak,moves,beers,label){var t=tok();
+ if(!t){say('Sign in above to put your '+label+' on the board.');return}
+ rpc('ss_post_score',{p_token:t,p_game:game,p_score:score,p_streak:streak,p_moves:moves,p_beers:beers}).then(function(r){
+  if(r&&r.ok)say('Posted: '+label+'.');else if(r&&r.reason==='no_session'){setTok(null);who();say('Session expired. Sign in again.')}else if(r&&r.reason==='too_fast')say('Slow down a little.');else say('Score not posted.')})}
+function shown(el){return !!el&&getComputedStyle(el).display!=='none'&&(el.textContent||'').trim()!==''}
+function init(){
+ // Perfect Pour: streak of NAILED IT results
+ var streak=0,lastKey='',res=E('ppResult');
+ function flush(){if(streak<1)return;var s=streak;streak=0;post('perfect_pour',num('ppScore'),s,null,null,'streak of '+s)}
+ if(res){new MutationObserver(function(){var f=res.firstChild,title=f?(f.textContent||'').trim():'';if(!title)return;
+  var key=num('ppRound')+':'+title+':'+num('ppScore');if(key===lastKey)return;lastKey=key;
+  if(title.indexOf('NAILED IT')>-1)streak++;else flush()}).observe(res,{childList:true,subtree:true,characterData:true})}
+ document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#ppRestart')){flush();lastKey=''}},true);
+ window.addEventListener('pagehide',flush);
+ // Games that end: post the final score once when the game-over box appears
+ [['hop_drop','hop2GameOver','hop2ScoreDisplay','score'],['hop_eater','he2Message','he2Score','score'],['bar_run','br2Message','br2Score','score'],['hop_snake','hs2Message','hs2Score','score']].forEach(function(g){
+  var box=E(g[1]),done=false;if(!box)return;
+  new MutationObserver(function(){
+   if(shown(box)){if(!done){done=true;var sc=num(g[2]);post(g[0],sc,null,null,null,sc+' points')}}else done=false
+  }).observe(box,{attributes:true,childList:true,subtree:true,characterData:true,attributeFilter:['style','class']})});
+ // Hop Match: no game over, so count accepted swaps and post a snapshot at move 25
+ var msg=E('hm2Message'),moves=0,sent=false,timer=null;
+ function resetMatch(){moves=0;sent=false;clearTimeout(timer)}
+ function settle(){clearTimeout(timer);timer=setTimeout(function(){if(sent||moves!==25)return;sent=true;var b=num('hm2Beers');post('hop_match',num('hm2Score'),null,25,b,b+' beers in 25 moves')},2500)}
+ if(msg){new MutationObserver(function(){var t=(msg.textContent||'');
+   if(t.indexOf('Match 3 of a kind')>-1&&moves>0&&!sent){}
+   if(t.indexOf('Great match')>-1&&!sent&&moves<25){moves++;if(moves===25){say('Move 25! Finishing your cascade...');settle()}}
+  }).observe(msg,{childList:true,characterData:true,subtree:true});
+  ['hm2Score','hm2Beers'].forEach(function(i){var el=E(i);if(el)new MutationObserver(function(){if(moves===25&&!sent)settle()}).observe(el,{childList:true,characterData:true,subtree:true})});
+  document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#hm2NewGame'))resetMatch()},true)}
+}
+if(document.readyState==='complete')init();else window.addEventListener('load',init);
+who();
+})();
+</script>
