@@ -23,6 +23,7 @@
  <div class="card"><h2>Cornhole boards</h2><p class="sub">Players score their own games from their phones. You can fix or end anything here. Updates every few seconds.</p><div id="chb"></div></div>
  <div class="card"><h2>The line</h2><p class="sub">First in line plays first. Players join from the Cornhole page. You can add a team too.</p><div id="chq"></div>
   <label for="chn">Add a team</label><input id="chn" maxlength="24" placeholder="Team name"><button class="btn" id="cha">Add to the line</button></div>
+ <div class="card"><h2>Tournament</h2><p class="sub">One tournament at a time. Players sign up on the Cornhole page with a saved name. Entries are seeded at random when you start. Reserved boards stop being open play until it ends.</p><div id="tnb"></div></div>
  <div class="card" data-adm hidden><h2>How many boards?</h2><select id="chbn"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select> <button class="btn" id="chbs">Save</button></div>
  </div>
  <div class="panel" id="p-tv" hidden>
@@ -87,7 +88,7 @@ $('go').onclick=function(){$('lm').textContent='';
  .catch(function(){$('lm').textContent='Could not reach the server.'})};
 $('out').onclick=function(e){e.preventDefault();out()};
 var ROLE='';
-function showTab(k){document.querySelectorAll('.panel').forEach(function(p){p.hidden=p.id!=='p-'+k});document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===k)});try{history.replaceState(null,'','#'+k)}catch(e){}if(k==='home'){loadQueue();loadRw()}if(k==='cornhole')chLoad()}
+function showTab(k){document.querySelectorAll('.panel').forEach(function(p){p.hidden=p.id!=='p-'+k});document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===k)});try{history.replaceState(null,'','#'+k)}catch(e){}if(k==='home'){loadQueue();loadRw()}if(k==='cornhole'){chLoad();tLoad()}}
 $('tabs').onclick=function(e){var b=e.target.closest('button[data-t]');if(b)showTab(b.dataset.t)};
 function start(email){call('admin_me',{}).then(function(me){
  if(!me||!me.role){showLogin('That account is not set up as Shinyside staff.');return}
@@ -211,5 +212,44 @@ $('p-cornhole').addEventListener('click',function(e){var b=e.target.closest('but
  else if(b.dataset.chx){if(confirm('Remove this team from the line?'))chDo('ss_staff_ch_remove',{p_team:b.dataset.chx},'Removed.')}
  else if(b.id==='cha'){chDo('ss_staff_ch_add',{p_name:$('chn').value.trim()},'Added.');$('chn').value=''}
  else if(b.id==='chbs')chDo('ss_staff_ch_boards_set',{p_n:+$('chbn').value},'Saved.')});
-setInterval(function(){if(!document.hidden&&!$('app').hidden&&!$('p-cornhole').hidden)chLoad()},5000);
+
+/* ---------- tournament ---------- */
+var TSS=null,TSIG='';
+function tLoad(){ssRpc('ss_t_state',{}).then(function(r){TSS=r&&r.id?r:null;tDraw()})}
+function tDraw(){var sg=JSON.stringify([TSS,CHS&&CHS.boards_n]);var ae=document.activeElement;if(sg===TSIG||(ae&&ae.matches&&ae.matches('input,select')&&ae.closest('#tnb')))return;TSIG=sg;var t=TSS,h='';var adm=ROLE==='admin'||ROLE==='manager';
+ if(!t||t.status==='done'){
+  if(t)h+='<p><b>🏆 '+ssEsc(t.name)+' champion: '+ssEsc(t.champion||'')+'</b></p>';
+  if(!adm)h+='<p class="sub">No tournament running. A manager can create one.</p>';
+  else{h+='<label for="tcn">Name</label><input id="tcn" maxlength="24" placeholder="Winter Bag Toss">'
+   +'<label for="tck">Format</label><select id="tck"><option value="single">Single elimination (lose once, you are out)</option><option value="double">Double elimination (two losses)</option></select>'
+   +'<label for="tcm">Teams</label><select id="tcm"><option value="singles">Singles</option><option value="doubles">Doubles</option></select>'
+   +'<label for="tcp">Prize (optional)</label><input id="tcp" maxlength="80" placeholder="Shown on the TV and phones">'
+   +'<label>Boards to reserve</label><div id="tcb">'+(CHS?CHS.boards.map(function(b){return '<label class="cb" style="display:inline-block;margin-right:12px"><input type="checkbox" value="'+b.board+'" checked>Board '+b.board+'</label>'}).join(''):'')+'</div>'
+   +'<button class="btn" id="tcc" style="margin-top:8px">Create tournament</button>'}
+ }else{
+  var act2=t.entries.filter(function(e){return!e.removed});
+  h+='<p><b>'+ssEsc(t.name)+'</b> <span class="meta">'+(t.kind==='double'?'double':'single')+' elimination · '+t.mode+' · boards '+t.boards.join(', ')+' · '+(t.status==='open'?'sign-up open':'live')+'</span></p>';
+  if(t.status==='open'){
+   h+=(act2.length?act2.map(function(e){return '<div class="row"><div>'+ssEsc(e.name)+'</div><div>'+(adm?'<button class="btn alt" data-trm="'+ssEsc(e.id)+'">Remove</button>':'')+'</div></div>'}).join(''):'<p class="sub">Nobody signed up yet.</p>')
+    +'<label for="tan">Add a walk-up team (no phone needed)</label><input id="tan" maxlength="24"><button class="btn alt" id="tad">Add team</button>'
+    +(adm?'<p class="meta" style="margin-top:10px">'+act2.length+' in. Single needs 2 or more, double needs 3 or more.</p><button class="btn" id="tst">Start the bracket</button> <button class="btn alt" id="tcx">Cancel tournament</button>':'');
+  }else{
+   var nm=function(m,side){var n=side==='a'?m.a:m.b,ok=side==='a'?m.a_ok:m.b_ok,id=side==='a'?m.a_id:m.b_id;return n?ssEsc(n):'<span class="meta">'+(ok?'bye':'TBD')+'</span>'};
+   var rows=t.matches.filter(function(m){return m.st==='ready'||m.st==='live'});
+   h+=rows.length?rows.map(function(m){return '<div class="row"><div><b>'+(m.br==='W'?'Winners':m.br==='L'?'Losers':'Final')+' R'+m.rnd+'</b> '+nm(m,'a')+' vs '+nm(m,'b')+'<div class="meta">'+(m.st==='live'?'Board '+m.board+' · '+(m.sa||0)+' to '+(m.sb||0):'waiting for a board')+'</div></div>'
+     +(adm?'<div><button class="btn alt" data-twa="'+ssEsc(m.id)+'|'+ssEsc(m.a_id)+'">'+ssEsc((m.a||'A').slice(0,10))+' wins</button> <button class="btn alt" data-twa="'+ssEsc(m.id)+'|'+ssEsc(m.b_id)+'">'+ssEsc((m.b||'B').slice(0,10))+' wins</button></div>':'')+'</div>'}).join(''):'<p class="sub">No matches waiting.</p>';
+   h+='<details style="margin-top:8px"><summary style="cursor:pointer">Teams</summary>'+act2.map(function(e){return '<div class="row"><div>'+(e.seed?'#'+e.seed+' ':'')+ssEsc(e.name)+(e.out?' <span class="meta">out</span>':'')+'</div><div>'+(adm&&!e.out?'<button class="btn alt" data-trm="'+ssEsc(e.id)+'">Remove</button>':'')+'</div></div>'}).join('')+'</details>'
+    +(adm?'<button class="btn alt" id="tcx" style="margin-top:10px">Cancel tournament</button>':'');
+  }
+ }
+ $('tnb').innerHTML=h}
+$('tnb').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+ var go=function(fn,a,ok){call(fn,a).then(function(r){say(r&&r.ok?ok:(r&&r.reason==='too_few'?'Not enough teams to start.':r&&r.reason==='one_at_a_time'?'Finish or cancel the current tournament first.':r&&r.reason==='taken'?'That team name is taken.':r&&r.reason==='name'?'That name is not allowed.':'Could not do that.'));TSIG='';tLoad();chLoad()}).catch(function(){})};
+ if(b.id==='tcc'){var bs=[].slice.call(document.querySelectorAll('#tcb input:checked')).map(function(x){return +x.value});go('ss_staff_t_create',{p_name:$('tcn').value.trim(),p_kind:$('tck').value,p_mode:$('tcm').value,p_prize:$('tcp').value.trim(),p_boards:bs},'Tournament created. Players can sign up now.')}
+ else if(b.id==='tad')go('ss_staff_t_add',{p_t:TSS.id,p_name:$('tan').value.trim()},'Team added.');
+ else if(b.id==='tst'){if(confirm('Start the bracket? Sign-up closes and teams are seeded at random.'))go('ss_staff_t_start',{p_t:TSS.id},'Bracket started.')}
+ else if(b.id==='tcx'){if(confirm('Cancel this tournament? Live games end.'))go('ss_staff_t_cancel',{p_t:TSS.id},'Tournament cancelled.')}
+ else if(b.dataset.trm){if(confirm('Remove this team? If they are in a match, their opponent advances.'))go('ss_staff_t_remove',{p_t:TSS.id,p_team:b.dataset.trm},'Removed.')}
+ else if(b.dataset.twa){var x=b.dataset.twa.split('|');if(confirm('Record this result? It cannot be undone.'))go('ss_staff_t_winner',{p_match:x[0],p_team:x[1]},'Result recorded.')}});
+setInterval(function(){if(!document.hidden&&!$('app').hidden&&!$('p-cornhole').hidden){chLoad();tLoad()}},5000);
 </script></body></html>
