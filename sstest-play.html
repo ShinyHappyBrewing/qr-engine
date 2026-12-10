@@ -28,14 +28,14 @@ function refresh(){var t=ssTok();if(!t)return;ssRpc('ss_me',{p_token:t}).then(fu
  $('me').innerHTML='You are <b>'+ssEsc(r.handle)+'</b>'+ssBadge(r.badge)+' ('+(r.kind==='saved'?'saved name':'day pass')+')<br>'+up+(r.kind==='saved'&&r.next?'<p class="sub">'+ssEsc(r.visits)+' visit'+(r.visits==1?'':'s')+' so far. Next reward: '+ssEsc(r.next.reward)+' ('+(r.next.to_go===1?'1 more visit':ssEsc(r.next.to_go)+' more visits')+').</p>':'')+(r.kind==='saved'?'<a href="sstest-checkin.html"><button type="button">Check in at the taproom</button></a>':'')+'<button id="out" class="alt">Not me</button><button id="del" class="alt">Delete my name and scores</button>';
  if(r.kind==='day'){
   $('upb').onclick=function(){$('upf').hidden=false;$('upb').hidden=true};
-  $('ups').onclick=function(){ssRpc('ss_save_name',{p_token:t,p_email:$('ue').value.trim(),p_code:$('uc').value.trim(),p_age21:$('a2').checked}).then(function(x){x&&x.ok?refresh():$('um').textContent=ssMsg(x)})};
+  $('ups').onclick=function(){ssRpc('ss_save_name',{p_token:t,p_email:$('ue').value.trim(),p_code:$('uc').value.trim(),p_age21:$('a2').checked,p_tv:ssTv()}).then(function(x){if(x&&x.ok)refresh();else{if(x&&x.reason==='onsite')ssNeedTv($('um'));$('um').textContent=ssMsg(x)}})};
  }
  $('out').onclick=function(){ssSetTok(null);location.reload()};
  $('del').onclick=function(){if(confirm('Delete your name and all scores?'))ssRpc('ss_delete_me',{p_token:t}).then(function(){ssSetTok(null);location.reload()})};
 })}
 $('today').onclick=function(){ssRpc('ss_claim_day',{p_handle:$('h').value.trim()}).then(function(r){r&&r.ok?show(r):$('m').textContent=ssMsg(r)})};
 $('keep').onclick=function(){$('keepf').hidden=false};
-$('save').onclick=function(){ssRpc('ss_claim_saved',{p_handle:$('h').value.trim(),p_email:$('e').value.trim(),p_code:$('c').value.trim(),p_age21:$('a1').checked}).then(function(r){r&&r.ok?show(r):$('m').textContent=ssMsg(r)})};
+$('save').onclick=function(){ssRpc('ss_claim_saved',{p_handle:$('h').value.trim(),p_email:$('e').value.trim(),p_code:$('c').value.trim(),p_age21:$('a1').checked,p_tv:ssTv()}).then(function(r){if(r&&r.ok)show(r);else{if(r&&r.reason==='onsite')ssNeedTv($('m'));$('m').textContent=ssMsg(r)}})};
 $('login').onclick=function(){ssRpc('ss_login',{p_handle:$('lh').value.trim(),p_code:$('lc').value.trim()}).then(function(r){r&&r.ok?show(r):$('lm').textContent=ssMsg(r)})};
 refresh();
 </script></body></html>
