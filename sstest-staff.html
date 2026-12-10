@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>SHINYSIDE staff</title><link rel="stylesheet" href="sstest.css">
-<style>.wrap{max-width:720px}label{display:block;font-size:13px;color:#cfe;margin-top:6px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #2c2c2c;flex-wrap:wrap}.row b{color:#fff}.meta{font-size:12px;color:#9ab}.btn{width:auto;padding:8px 12px;margin:0;font-size:.85rem}.danger{background:#c0392b;color:#fff}.hid{opacity:.45}h2{font-size:1.1rem;color:var(--blue);margin:0 0 8px}select{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;font-size:1rem;margin:6px 0 10px}.tvr{display:grid;grid-template-columns:3.2em 1fr 1.6fr auto;gap:6px;align-items:center;margin-bottom:6px}.tvr input{margin:0;padding:8px}.tvr .btn{padding:8px 10px}</style></head><body><div class="wrap">
+<style>.wrap{max-width:720px}label{display:block;font-size:13px;color:#cfe;margin-top:6px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #2c2c2c;flex-wrap:wrap}.row b{color:#fff}.meta{font-size:12px;color:#9ab}.btn{width:auto;padding:8px 12px;margin:0;font-size:.85rem}.danger{background:#c0392b;color:#fff}.hid{opacity:.45}h2{font-size:1.1rem;color:var(--blue);margin:0 0 8px}select{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;font-size:1rem;margin:6px 0 10px}.tvr{display:grid;grid-template-columns:3.2em 1fr 1.6fr auto;gap:6px;align-items:center;margin-bottom:6px}.tvr input{margin:0;padding:8px}.tvr .btn{padding:8px 10px}.nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.nav a{display:inline-block;padding:10px 14px;border:1px solid var(--blue);border-radius:8px;text-decoration:none;font-weight:700}.sl{border:1px solid #2c2c2c;border-radius:10px;padding:10px;margin-bottom:10px}.sl input[type=checkbox],.cb input{width:auto;margin:0 4px 0 0}.cb{display:inline-flex;align-items:center;margin:0 10px 0 0;font-size:.9rem;color:#cfe}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.sl textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;font-size:1rem;margin:6px 0 10px;font-family:inherit}.scr4{display:grid;grid-template-columns:5.5em 1fr 1fr auto;gap:6px;align-items:center;margin-bottom:6px}.scr4 select{margin:0;padding:8px}</style></head><body><div class="wrap">
 <h1>SHINYSIDE staff</h1><p class="sub">Admins and managers only. Test build.</p>
 <div id="login" class="card">
  <label for="em">Staff email</label><input id="em" type="email" autocomplete="username">
@@ -9,8 +9,13 @@
 </div>
 <div id="app" hidden>
  <p class="sub">Signed in as <span id="who"></span> · <a href="#" id="out">sign out</a></p>
+ <div class="nav"><a href="admin.html" target="_blank" rel="noopener">Chat admin</a><a href="guestbook.html" target="_blank" rel="noopener">Chat room</a><a href="events-guestbook.html" target="_blank" rel="noopener">Event guestbook</a><a href="sstest-leaderboard.html" target="_blank" rel="noopener">Leaderboard</a></div>
  <div class="card"><h2>ID checks waiting</h2><p class="sub">First check-in only. Check the ID before you tap.</p><div id="idq"></div></div>
  <div class="card"><h2>Rewards to hand out</h2><p class="sub">The member shows you their phone. Hand over the reward, then tap Given. No purchase yet? Leave it waiting.</p><div id="rwq"></div></div>
+ <div class="card"><h2>TV screens</h2><p class="sub">Each TV has a big section and a small section. Pick what each one shows. Screen number comes from the TV address (?screen=1 to 4). Changes show up on the TV within 5 minutes.</p>
+  <div id="scm"></div><button class="btn" id="scsave" style="margin-top:6px">Save screens</button></div>
+ <div class="card"><h2>TV highlights</h2><p class="sub">Messages and Time to SHINE fundraisers for any screen section set to Highlights. They rotate. Leave all days unticked for every day, and leave dates empty for no end.</p>
+  <div id="hlm"></div><button class="btn alt" id="hladd" style="margin-top:6px">Add a highlight</button> <button class="btn" id="hlsave" style="margin-top:6px">Save highlights</button></div>
  <div class="card"><h2>TV: On Tap</h2><p class="sub">What shows in the On Tap box on the TV. Change a line, add one or remove one, then tap Save. The TV picks it up within 5 minutes.</p>
   <div id="tvm"></div>
   <button class="btn alt" id="tvadd" style="margin-top:10px">Add a line</button> <button class="btn" id="tvsave" style="margin-top:10px">Save to TV</button></div>
@@ -34,20 +39,29 @@
 </div>
 <p class="test">Test build. Every action here is logged with your name.</p></div>
 <script src="sstest.js"></script><script>
-var $=function(i){return document.getElementById(i)},JWT=null;
-try{JWT=sessionStorage.getItem('ss_staff_jwt')}catch(e){}
-function call(fn,a){return fetch(SS_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SS_KEY,Authorization:'Bearer '+JWT,'Content-Type':'application/json'},body:JSON.stringify(a||{})}).then(function(r){return r.json().then(function(j){if(r.status===401||(j&&j.code==='PGRST301')){out();throw 0}return j})})}
-function out(){JWT=null;try{sessionStorage.removeItem('ss_staff_jwt')}catch(e){}$('app').hidden=true;$('login').hidden=false;$('lm').textContent='Please sign in.'}
+var $=function(i){return document.getElementById(i)},JWT=null,SK='sb-wowdmkxuwysuihgoklki-auth-token';
+// One sign-in for staff hub and chat admin: both pages share the same saved session in this browser.
+function rdS(){try{return JSON.parse(localStorage.getItem(SK))}catch(e){return null}}
+function wrS(j){try{localStorage.setItem(SK,JSON.stringify(j))}catch(e){}}
+function mkS(j){j.expires_at=Math.floor(Date.now()/1000)+(j.expires_in||3600);return j}
+function fresh(){var s=rdS();if(!s||!s.access_token){try{JWT=JWT||sessionStorage.getItem('ss_staff_jwt')}catch(e){}return Promise.resolve(JWT)}
+ if(s.expires_at>Date.now()/1000+60){JWT=s.access_token;return Promise.resolve(JWT)}
+ if(!s.refresh_token)return Promise.resolve(null);
+ return fetch(SS_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SS_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})}).then(function(r){return r.json()}).then(function(j){if(j&&j.access_token){wrS(mkS(j));JWT=j.access_token;return JWT}return null}).catch(function(){return null})}
+function call(fn,a){return fresh().then(function(tk){if(!tk){showLogin();throw 0}
+ return fetch(SS_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SS_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(a||{})}).then(function(r){return r.json().then(function(j){if(r.status===401||(j&&j.code==='PGRST301')){showLogin();throw 0}return j})})})}
+function showLogin(msg){JWT=null;$('app').hidden=true;$('login').hidden=false;$('lm').textContent=msg||'Please sign in.'}
+function out(){JWT=null;try{sessionStorage.removeItem('ss_staff_jwt');localStorage.removeItem(SK)}catch(e){}showLogin('')}
 function say(t){$('m').textContent=t}
 $('go').onclick=function(){$('lm').textContent='';
  fetch(SS_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SS_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('em').value.trim(),password:$('pw').value})})
  .then(function(r){return r.json()}).then(function(j){
   if(!j.access_token){$('lm').textContent='Email or password is wrong.';return}
-  JWT=j.access_token;try{sessionStorage.setItem('ss_staff_jwt',JWT)}catch(e){}$('pw').value='';start(j.user&&j.user.email)})
+  JWT=j.access_token;wrS(mkS(j));$('pw').value='';start(j.user&&j.user.email)})
  .catch(function(){$('lm').textContent='Could not reach the server.'})};
-$('out').onclick=function(e){e.preventDefault();out();$('lm').textContent=''};
+$('out').onclick=function(e){e.preventDefault();out()};
 function start(email){call('ss_staff_list_players',{p_query:''}).then(function(r){
- if(!r||!r.ok){out();$('lm').textContent='That account is not staff for SHINYSIDE.';return}
+ if(!r||!r.ok){showLogin('That account can use the chat admin page but is not an admin or manager for this hub.');return}
  $('login').hidden=true;$('app').hidden=false;$('who').textContent=email||'staff';
  var g=$('game');if(g.options.length<2)Object.keys(SS_GAMES).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=SS_GAMES[k];g.appendChild(o)});
  drawPlayers(r.players);loadScores();loadF()}).catch(function(){})}
@@ -106,7 +120,31 @@ $('tvm').oninput=function(e){var f=e.target.dataset.f;if(!f)return;TVM[parseInt(
 $('tvm').onclick=function(e){var b=e.target.closest('button[data-rm]');if(!b)return;TVM.splice(parseInt(b.dataset.rm),1);tvDraw()};
 $('tvadd').onclick=function(){if(TVM.length>=8){say('Eight lines is the most that fits on the TV.');return}TVM.push({e:'',n:'',d:''});tvDraw()};
 $('tvsave').onclick=function(){call('ss_staff_tv_menu_set',{p_items:TVM}).then(function(r){if(r&&r.ok){TVM=r.items;tvDraw();say('Saved. The TV will show it within 5 minutes.')}else say('Could not save that.')}).catch(function(){})};
+
+var SCR={},SLD=[],DAYN=['Su','Mo','Tu','We','Th','Fr','Sa'];
+var SCO='<option value="board">Leaderboard</option><option value="tap">On Tap list</option><option value="highlight">Highlights</option>';
+function scDraw(){$('scm').innerHTML=['1','2','3','4'].map(function(k){var c=SCR[k]||{big:'board',small:'tap',qr:true};
+ return '<div class="scr4"><b>Screen '+k+'</b><div><label style="margin:0">Big</label><select data-s="'+k+'" data-f="big">'+SCO+'</select></div><div><label style="margin:0">Small</label><select data-s="'+k+'" data-f="small">'+SCO+'</select></div><label class="cb"><input type="checkbox" data-s="'+k+'" data-f="qr"'+(c.qr!==false?' checked':'')+'>QR</label></div>'}).join('');
+ ['1','2','3','4'].forEach(function(k){var c=SCR[k]||{big:'board',small:'tap'};$('scm').querySelector('select[data-s="'+k+'"][data-f="big"]').value=c.big;$('scm').querySelector('select[data-s="'+k+'"][data-f="small"]').value=c.small})}
+$('scm').onchange=function(e){var k=e.target.dataset.s,f=e.target.dataset.f;if(!k)return;SCR[k]=SCR[k]||{big:'board',small:'tap',qr:true};SCR[k][f]=f==='qr'?e.target.checked:e.target.value};
+$('scsave').onclick=function(){var o={};['1','2','3','4'].forEach(function(k){var c=SCR[k]||{};o[k]={big:c.big||'board',small:c.small||'tap',qr:c.qr!==false}});
+ call('ss_staff_tv_screens_set',{p_screens:o}).then(function(r){if(r&&r.ok){SCR=r.screens;scDraw();say('Screens saved. The TVs pick it up within 5 minutes.')}else say('Could not save the screens.')}).catch(function(){})};
+function sdDraw(){$('hlm').innerHTML=SLD.length?SLD.map(function(s,i){var f=s.kind==='fund';
+ return '<div class="sl"><div class="row" style="border:0;padding:0"><label class="cb"><input type="checkbox" data-i="'+i+'" data-f="on"'+(s.on!==false?' checked':'')+'>On</label><select data-i="'+i+'" data-f="kind" style="margin:0;width:auto"><option value="text"'+(f?'':' selected')+'>Message</option><option value="fund"'+(f?' selected':'')+'>Time to SHINE fundraiser</option></select><button class="btn danger" data-rm="'+i+'">Remove</button></div>'
+ +'<input data-i="'+i+'" data-f="title" maxlength="50" placeholder="Title" value="'+ssEsc(s.title||'')+'"><textarea data-i="'+i+'" data-f="body" rows="2" maxlength="400" placeholder="Text (optional)">'+ssEsc(s.body||'')+'</textarea>'
+ +(f?'<div class="g4"><div><label>Goal</label><input data-i="'+i+'" data-f="goal" inputmode="decimal" value="'+ssEsc(s.goal||'')+'"></div><div><label>Raised so far</label><input data-i="'+i+'" data-f="raised" inputmode="decimal" value="'+ssEsc(s.raised||'')+'"></div><div><label>Before number</label><input data-i="'+i+'" data-f="pre" maxlength="4" placeholder="$" value="'+ssEsc(s.pre||'')+'"></div><div><label>After number</label><input data-i="'+i+'" data-f="suf" maxlength="14" placeholder="items" value="'+ssEsc(s.suf||'')+'"></div></div>':'')
+ +'<div class="g4"><div><label>Starts</label><input type="date" data-i="'+i+'" data-f="from" value="'+ssEsc(s.from||'')+'"></div><div><label>Ends</label><input type="date" data-i="'+i+'" data-f="to" value="'+ssEsc(s.to||'')+'"></div></div>'
+ +'<div style="margin-top:6px">'+DAYN.map(function(d,n){return '<label class="cb"><input type="checkbox" data-i="'+i+'" data-day="'+n+'"'+((s.days||[]).indexOf(n)>=0?' checked':'')+'>'+d+'</label>'}).join('')+'</div></div>'}).join(''):'<p class="sub">No highlights yet.</p>'}
+$('hlm').oninput=function(e){var i=e.target.dataset.i,f=e.target.dataset.f;if(i==null||!f||f==='kind'||f==='on')return;SLD[+i][f]=e.target.value};
+$('hlm').onchange=function(e){var i=e.target.dataset.i;if(i==null)return;var s=SLD[+i];
+ if(e.target.dataset.day!=null){var n=+e.target.dataset.day;s.days=(s.days||[]).filter(function(x){return x!==n});if(e.target.checked)s.days.push(n);return}
+ if(e.target.dataset.f==='on')s.on=e.target.checked;else if(e.target.dataset.f==='kind'){s.kind=e.target.value;sdDraw()}};
+$('hlm').onclick=function(e){var b=e.target.closest('button[data-rm]');if(!b)return;SLD.splice(+b.dataset.rm,1);sdDraw()};
+$('hladd').onclick=function(){if(SLD.length>=24){say('That is the most highlights allowed.');return}SLD.push({kind:'text',on:true,title:'',body:'',days:[]});sdDraw()};
+$('hlsave').onclick=function(){call('ss_staff_tv_slides_set',{p_slides:SLD}).then(function(r){if(r&&r.ok){SLD=r.slides;sdDraw();say('Highlights saved. The TVs pick them up within 5 minutes.')}else say('Could not save the highlights.')}).catch(function(){})};
+function tvCfgLoad(){if(!JWT||$('app').hidden)return;call('ss_tv_config',{}).then(function(r){if(r&&r.screens){SCR=r.screens;SLD=r.slides||[];scDraw();sdDraw()}}).catch(function(){})}
+function initAuth(){fresh().then(function(tk){if(tk){JWT=tk;var s=rdS();start(s&&s.user&&s.user.email)}})}
 setInterval(loadQueue,8000);setInterval(loadRw,8000);
-var _start=start;start=function(e){_start(e);setTimeout(loadQueue,600);setTimeout(loadRw,700);setTimeout(tvLoad,800)};
-if(JWT)start('');
+var _start=start;start=function(e){_start(e);setTimeout(loadQueue,600);setTimeout(loadRw,700);setTimeout(tvLoad,800);setTimeout(tvCfgLoad,900)};
+initAuth();
 </script></body></html>
