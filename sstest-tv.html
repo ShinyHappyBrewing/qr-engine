@@ -1,10 +1,73 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>SHINYSIDE TV</title><link rel="stylesheet" href="sstest.css">
-<style>body{overflow:hidden}.tv{padding:3vw;height:100vh}.tv h1{font-size:5vw}.tv table{font-size:3vw}.scr{position:fixed;right:2vw;bottom:1vw;color:#555;font-size:1.2vw}</style></head><body>
-<div class="tv"><h1 id="t"></h1><div id="b"></div></div><div class="scr" id="s"></div>
-<div id="ci" style="display:none;position:fixed;left:2vw;bottom:2vw;background:#fff;padding:1vw;border-radius:1vw;text-align:center;color:#000;font-weight:700;font-size:1.6vw"><div id="qr"></div><div style="margin-top:.5vw">Scan to check in</div><div id="cd" style="font-size:1.2vw;font-weight:400;letter-spacing:.1vw"></div></div>
+<style>
+:root{--b:#00A9CE;--bl:#5fe3ff;--k:#0a0a0c}
+html,body{height:100%}
+body{overflow:hidden;background:radial-gradient(60vw 50vw at 12% 8%,rgba(0,169,206,.28),transparent 60%),radial-gradient(50vw 40vw at 95% 100%,rgba(0,169,206,.20),transparent 60%),var(--k);color:#fff}
+.bub{position:fixed;bottom:-6vw;border-radius:50%;border:.15vw solid rgba(95,227,255,.35);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35),rgba(0,169,206,.08));pointer-events:none;animation:rise linear infinite;will-change:transform}
+@keyframes rise{to{transform:translateY(-115vh)}}
+.tv{position:relative;z-index:1;height:100vh;padding:2.2vw 3vw 1.6vw;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;gap:2vw;height:15vh}
+.hd img{height:14vh;width:auto;max-width:22vw;object-fit:contain;filter:drop-shadow(0 0 1.2vw rgba(0,169,206,.55))}
+.brand{font-size:1.6vw;letter-spacing:.5vw;color:var(--bl);font-weight:800}
+.brand small{display:block;font-size:1.15vw;letter-spacing:.12vw;color:#cfe;font-weight:500;margin-top:.3vw}
+.clk{margin-left:auto;font-size:2.4vw;font-weight:700;color:#fff;opacity:.9}
+.main{flex:1;display:grid;grid-template-columns:1fr 31vw;gap:2vw;min-height:0;margin-top:1.2vw}
+.card2{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:.12vw solid rgba(0,169,206,.55);border-radius:1.6vw;box-shadow:0 0 2.4vw rgba(0,169,206,.25),inset 0 0 2vw rgba(0,169,206,.06);padding:2vw 2.4vw;min-height:0;overflow:hidden}
+.board h1{font-size:4.2vw;margin:0;line-height:1.05;background:linear-gradient(90deg,#fff,var(--bl) 40%,var(--b) 70%,#fff);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+.board .how{font-size:1.5vw;color:#bfe9f5;margin:.5vw 0 1.2vw}
+#b table{font-size:2.6vw}#b td{padding:.7vw .8vw;border-bottom:.08vw solid rgba(255,255,255,.12)}
+#b tr:first-child td{color:var(--bl);font-weight:800;text-shadow:0 0 1vw rgba(0,169,206,.7)}
+#b td:first-child{width:5vw;color:var(--b);font-weight:800}
+#b .sub{font-size:2.2vw;color:#e6f7fb;margin:2vw 0}
+#b .sub b{color:var(--bl)}
+.side{display:flex;flex-direction:column;gap:1.6vw;min-height:0}
+.menu{flex:1}
+.menu h2{margin:0 0 .8vw;font-size:2vw;letter-spacing:.5vw;color:var(--bl)}
+.it{display:flex;gap:1vw;align-items:center;padding:.65vw .8vw;border-radius:1vw;margin-bottom:.35vw;transition:background .5s,transform .5s,box-shadow .5s;opacity:.78}
+.it .e{font-size:2.2vw;width:3vw;text-align:center}
+.it .n{font-size:1.75vw;font-weight:800;line-height:1.1}
+.it .d{font-size:1.15vw;color:#bfe9f5;font-weight:400}
+.it.on{background:rgba(0,169,206,.24);box-shadow:0 0 1.6vw rgba(0,169,206,.45);transform:translateX(.5vw);opacity:1}
+#ci{display:none;background:#fff;color:#000;border-radius:1.4vw;padding:1vw;text-align:center;font-weight:800;font-size:1.5vw;box-shadow:0 0 2.4vw rgba(0,169,206,.5)}
+#ci .row{display:flex;gap:1.2vw;align-items:center;justify-content:center}
+#ci .t{text-align:left}#ci .t div:first-child{font-size:1.9vw;line-height:1.1}
+#cd{font-size:1.15vw;font-weight:500;letter-spacing:.08vw;margin-top:.4vw}
+.ft{height:4.5vh;display:flex;align-items:center;justify-content:space-between;font-size:1.5vw;color:#bfe9f5;margin-top:1vw}
+.ft b{color:var(--bl);letter-spacing:.1vw}
+.scr{color:#668;font-size:1vw}
+</style></head><body>
+<div class="tv">
+ <div class="hd"><img id="lg" alt="Shiny Happy Brewing" src="https://shinyhappybrewing.com/hs-fs/hubfs/Untitled%20design-Nov-18-2026-10-14-11-6869-PM.png"><div class="brand">SHINYSIDE<small>The community living room</small></div><div class="clk" id="clk"></div></div>
+ <div class="main">
+  <div class="card2 board"><h1 id="t"></h1><div class="how">Scan the code, pick a name, beat the room.</div><div id="b"></div></div>
+  <div class="side">
+   <div class="card2 menu"><h2>ON TAP</h2><div id="mn"></div></div>
+   <div id="ci"><div class="row"><div id="qr"></div><div class="t"><div>Scan to<br>check in</div><div id="cd"></div></div></div></div>
+  </div>
+ </div>
+ <div class="ft"><div><b>Whatever you drink, you belong here.</b> Please drink responsibly.</div><div class="scr" id="s"></div></div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="sstest.js"></script><script>
+// Logo: if the main logo fails to load, try the small one, then hide it.
+(function(){var im=document.getElementById('lg'),n=0;im.onerror=function(){n++;if(n===1)im.src='https://shinyhappybrewing.com/hs-fs/hubfs/IMG_6504.jpeg?width=300&height=321&name=IMG_6504.jpeg';else im.style.display='none'}})();
+// Bubbles
+(function(){for(var i=0;i<16;i++){var d=document.createElement('div'),s=1+Math.random()*3.2;d.className='bub';d.style.cssText='left:'+(Math.random()*100)+'vw;width:'+s+'vw;height:'+s+'vw;animation-duration:'+(14+Math.random()*18)+'s;animation-delay:-'+(Math.random()*30)+'s';document.body.appendChild(d)}})();
+// Clock
+function clk(){document.getElementById('clk').textContent=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}clk();setInterval(clk,15000);
+// ON TAP: the beverage categories from the website. Edit this list to change the TV.
+var MENU=[
+ ['🍺','Craft Beer','House-brewed, made right here'],
+ ['🫧','Seltzers','Light, bright and bubbly'],
+ ['🌿','THC Beverages','21+ only'],
+ ['🍋','Non-Alcoholic','Everybody gets a good drink'],
+ ['🍸','Cocktails and Wine','Mixed drinks, cocktails, wine']];
+var mn=document.getElementById('mn');
+mn.innerHTML=MENU.map(function(m){return '<div class="it"><div class="e">'+m[0]+'</div><div><div class="n">'+m[1]+'</div><div class="d">'+m[2]+'</div></div></div>'}).join('');
+var mi=0;function mt(){var els=mn.children;for(var k=0;k<els.length;k++)els[k].classList.toggle('on',k===mi%els.length);mi++}mt();setInterval(mt,3500);
+</script><script>
 // Check-in QR: only shows when the page address has ?key=... (the TV key). Without it, no QR.
 var tvKey=new URLSearchParams(location.search).get('key');
 var qrObj=null,lastCode='';
@@ -14,7 +77,8 @@ function qrTick(){if(!tvKey||!window.QRCode)return;
   if(r.code===lastCode)return;lastCode=r.code;
   var url=new URL('sstest-checkin.html?c='+r.code,location.href).href;
   var box=document.getElementById('qr');box.innerHTML='';
-  qrObj=new QRCode(box,{text:url,width:Math.round(window.innerWidth*0.14),height:Math.round(window.innerWidth*0.14),correctLevel:QRCode.CorrectLevel.M});
+  var sz=Math.round(window.innerWidth*0.115);
+  qrObj=new QRCode(box,{text:url,width:sz,height:sz,correctLevel:QRCode.CorrectLevel.M});
   document.getElementById('cd').textContent='or type: '+r.code;document.getElementById('ci').style.display='block'})}
 qrTick();setInterval(qrTick,15000);</script><script>
 // Screen setting: tv.html?screen=1..4. Each screen rotates through its own games.
