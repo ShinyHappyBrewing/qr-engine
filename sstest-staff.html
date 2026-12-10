@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>SHINYSIDE staff</title><link rel="stylesheet" href="sstest.css">
-<style>.wrap{max-width:720px}label{display:block;font-size:13px;color:#cfe;margin-top:6px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #2c2c2c;flex-wrap:wrap}.row b{color:#fff}.meta{font-size:12px;color:#9ab}.btn{width:auto;padding:8px 12px;margin:0;font-size:.85rem}.danger{background:#c0392b;color:#fff}.hid{opacity:.45}h2{font-size:1.1rem;color:var(--blue);margin:0 0 8px}select{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;font-size:1rem;margin:6px 0 10px}</style></head><body><div class="wrap">
+<style>.wrap{max-width:720px}label{display:block;font-size:13px;color:#cfe;margin-top:6px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #2c2c2c;flex-wrap:wrap}.row b{color:#fff}.meta{font-size:12px;color:#9ab}.btn{width:auto;padding:8px 12px;margin:0;font-size:.85rem}.danger{background:#c0392b;color:#fff}.hid{opacity:.45}h2{font-size:1.1rem;color:var(--blue);margin:0 0 8px}select{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;font-size:1rem;margin:6px 0 10px}.tvr{display:grid;grid-template-columns:3.2em 1fr 1.6fr auto;gap:6px;align-items:center;margin-bottom:6px}.tvr input{margin:0;padding:8px}.tvr .btn{padding:8px 10px}</style></head><body><div class="wrap">
 <h1>SHINYSIDE staff</h1><p class="sub">Admins and managers only. Test build.</p>
 <div id="login" class="card">
  <label for="em">Staff email</label><input id="em" type="email" autocomplete="username">
@@ -11,6 +11,9 @@
  <p class="sub">Signed in as <span id="who"></span> · <a href="#" id="out">sign out</a></p>
  <div class="card"><h2>ID checks waiting</h2><p class="sub">First check-in only. Check the ID before you tap.</p><div id="idq"></div></div>
  <div class="card"><h2>Rewards to hand out</h2><p class="sub">The member shows you their phone. Hand over the reward, then tap Given. No purchase yet? Leave it waiting.</p><div id="rwq"></div></div>
+ <div class="card"><h2>TV: On Tap</h2><p class="sub">What shows in the On Tap box on the TV. Change a line, add one or remove one, then tap Save. The TV picks it up within 5 minutes.</p>
+  <div id="tvm"></div>
+  <button class="btn alt" id="tvadd" style="margin-top:10px">Add a line</button> <button class="btn" id="tvsave" style="margin-top:10px">Save to TV</button></div>
  <div class="card"><h2>Names</h2>
   <input id="q" placeholder="Search by name or email" autocomplete="off"><button id="find">Search</button>
   <label for="why">Reason if you remove someone</label>
@@ -95,7 +98,15 @@ function loadRw(){if(!JWT||$('app').hidden)return;call('ss_staff_rewards_queue',
  el.innerHTML=r.rows.map(function(p){return '<div class="row"><div><b>'+ssEsc(p.handle)+'</b>'+ssBadge(p.badge)+' <span class="meta">visit '+ssEsc(p.visits)+'</span></div><div>'+p.rewards.map(function(x){return '<button class="btn" style="margin:2px" data-rp="'+ssEsc(p.id)+'" data-rv="'+ssEsc(x.visit)+'" data-rn="'+ssEsc(x.reward)+'">Given: '+ssEsc(x.reward)+'</button>'}).join(' ')+'</div></div>'}).join('')}).catch(function(){})}
 $('rwq').onclick=function(e){var b=e.target.closest('button[data-rp]');if(!b)return;
  call('ss_staff_reward_given',{p_player:b.dataset.rp,p_visit:parseInt(b.dataset.rv)}).then(function(r){say(r&&r.ok?b.dataset.rn+' marked as given.':r&&r.reason==='id_first'?'Check their ID first.':'Could not mark that one.');loadRw()}).catch(function(){})};
+
+var TVM=[];
+function tvDraw(){$('tvm').innerHTML=TVM.map(function(m,i){return '<div class="tvr"><input data-f="e" data-i="'+i+'" value="'+ssEsc(m.e||'')+'" maxlength="8" aria-label="Emoji"><input data-f="n" data-i="'+i+'" value="'+ssEsc(m.n||'')+'" maxlength="30" placeholder="Name" aria-label="Name"><input data-f="d" data-i="'+i+'" value="'+ssEsc(m.d||'')+'" maxlength="60" placeholder="Short line (optional)" aria-label="Short line"><button class="btn danger" data-rm="'+i+'" aria-label="Remove">X</button></div>'}).join('')}
+function tvLoad(){if(!JWT||$('app').hidden)return;call('ss_tv_menu',{}).then(function(r){if(Array.isArray(r)){TVM=r;tvDraw()}}).catch(function(){})}
+$('tvm').oninput=function(e){var f=e.target.dataset.f;if(!f)return;TVM[parseInt(e.target.dataset.i)][f]=e.target.value};
+$('tvm').onclick=function(e){var b=e.target.closest('button[data-rm]');if(!b)return;TVM.splice(parseInt(b.dataset.rm),1);tvDraw()};
+$('tvadd').onclick=function(){if(TVM.length>=8){say('Eight lines is the most that fits on the TV.');return}TVM.push({e:'',n:'',d:''});tvDraw()};
+$('tvsave').onclick=function(){call('ss_staff_tv_menu_set',{p_items:TVM}).then(function(r){if(r&&r.ok){TVM=r.items;tvDraw();say('Saved. The TV will show it within 5 minutes.')}else say('Could not save that.')}).catch(function(){})};
 setInterval(loadQueue,8000);setInterval(loadRw,8000);
-var _start=start;start=function(e){_start(e);setTimeout(loadQueue,600);setTimeout(loadRw,700)};
+var _start=start;start=function(e){_start(e);setTimeout(loadQueue,600);setTimeout(loadRw,700);setTimeout(tvLoad,800)};
 if(JWT)start('');
 </script></body></html>
