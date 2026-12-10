@@ -145,8 +145,15 @@ function mkTap(el,sm){
   l.innerHTML=MENU.map(function(m){return '<div class="it"><div class="e">'+ssEsc(m.e||'')+'</div><div><div class="n">'+ssEsc(m.n)+'</div>'+(m.d?'<div class="d">'+ssEsc(m.d)+'</div>':'')+'</div></div>'}).join('');i=0;o.hl()},
   hl:function(){var e=l.children;for(var k=0;k<e.length;k++)e[k].classList.toggle('on',k===i%e.length);i++}};
  o.draw();return o}
-var chs=[],CH=null,CHW=[];
-function loadCh(){if(!chs.length)return;ssRpc('ss_ch_state',{}).then(function(r){if(r&&r.boards){var j=JSON.stringify(r);if(j===JSON.stringify(CH))return;CH=r;chs.forEach(function(c){c.draw()})}}).catch(function(){})}
+var chs=[],CH=null,CHW=[],CHJ='';
+var seenG=null,stg2={};
+function loadCh(){ssRpc('ss_ch_state',{}).then(function(r){if(r&&r.boards){
+ var cur={};r.boards.forEach(function(b){if(b.game)cur[b.game.id]=1});
+ if(seenG){r.boards.forEach(function(b){var g=b.game;if(g&&!seenG[g.id]&&r.now-g.t<120)queue.push({call:1,board:b.board,a:g.a,b:g.b})});runFlash()}
+ r.boards.forEach(function(b){var g=b.game;if(!g||g.rounds>0||(g.ah&&g.bh))return;var el=r.now-g.t,ab=[];if(!g.ah)ab.push(g.a);if(!g.bh)ab.push(g.b);
+  [[90,1],[180,2]].forEach(function(x){var k=g.id+':'+x[1];if(el>=x[0]&&el<240&&!stg2[k]){stg2[k]=1;queue.push({call:1,stage:x[1],board:b.board,absent:ab,left:240-el})}})});runFlash();
+ seenG=cur;
+ var j=JSON.stringify(r.boards)+JSON.stringify(r.queue)+JSON.stringify(r.recent);if(j===CHJ)return;CHJ=j;CH=r;chs.forEach(function(c){c.draw()})}}).catch(function(){})}
 function loadChW(){if(!chs.length)return;ssRpc('ss_ch_leaderboard',{p_period:'day'}).then(function(d){var j=JSON.stringify(ssRows(d));if(j===JSON.stringify(CHW))return;CHW=ssRows(d);chs.forEach(function(c){c.draw()})}).catch(function(){})}
 function mkCornhole(el,sm){
  el.innerHTML='<div class="ch"><div class="kk">CORNHOLE</div><div class="bds"></div><div class="up"></div></div>';
@@ -204,7 +211,7 @@ function tick(){var p=pool();cur=p[k0%p.length];k0++;
  boards.forEach(function(b){b.show(cur)});}
 setInterval(function(){taps.forEach(function(t){t.hl()})},3500);
 setInterval(function(){hls.forEach(function(h){h.next()})},9000);
-setInterval(function(){fds.forEach(function(f){f.next()})},9000);setInterval(loadFounders,60000);setInterval(loadCh,5000);setInterval(loadChW,60000);
+setInterval(function(){fds.forEach(function(f){f.next()})},9000);setInterval(loadFounders,60000);setInterval(loadCh,5000);setInterval(function(){ssRpc('ss_ch_tick',{})},12000);setInterval(loadChW,60000);
 </script><script>
 
 /* ---------- extras: who's here, welcome flash, closing soon, quiet hours, offline ---------- */
@@ -217,8 +224,10 @@ function inQuiet(){var q=OPTS.quiet;if(!q||!q.on)return false;var n=new Date(),m
  var f=q.from.split(':'),t=q.to.split(':'),a=+f[0]*60+ +f[1],b=+t[0]*60+ +t[1];return a<=b?(m>=a&&m<b):(m>=a||m<b)}
 function runFlash(){if(flashing||!queue.length)return;if(inQuiet()){queue=[];return}
  flashing=true;var a=queue.shift(),f=$('flash');
- f.innerHTML='<div><div class="fk">WELCOME IN</div><div class="fn">'+ssEsc(a.h)+ssBadge(a.b)+'</div><div class="fs">'+LINES[Math.floor(Math.random()*LINES.length)]+'</div></div>';
- f.style.display='flex';setTimeout(function(){f.style.display='none';flashing=false;setTimeout(runFlash,400)},6500)}
+ if(a.call&&a.stage)f.innerHTML='<div><div class="fk" style="color:#ffb347">'+(a.stage===2?'LAST CHANCE':'STILL WAITING')+' · BOARD '+a.board+'</div><div class="fn" style="font-size:calc(7*var(--u))">'+a.absent.map(ssEsc).join('<br>')+'</div><div class="fs">'+(a.stage===2?'Check in on your phone now or lose your turn.':'Open the Cornhole page and tap I am here.')+'</div></div>';
+ else if(a.call)f.innerHTML='<div><div class="fk">CORNHOLE · BOARD '+a.board+'</div><div class="fn" style="font-size:calc(6*var(--u))">'+ssEsc(a.a)+'<br>vs<br>'+ssEsc(a.b)+'</div><div class="fs">You are up. Head to Board '+a.board+'.</div></div>';
+ else f.innerHTML='<div><div class="fk">WELCOME IN</div><div class="fn">'+ssEsc(a.h)+ssBadge(a.b)+'</div><div class="fs">'+LINES[Math.floor(Math.random()*LINES.length)]+'</div></div>';
+ f.style.display='flex';setTimeout(function(){f.style.display='none';flashing=false;setTimeout(runFlash,400)},a.stage===2?9000:6500)}
 function setOffline(v){if(v===OFFLINE)return;OFFLINE=v;build();drawHere();if(!v){refreshBoards();loadCfg();loadMenu()}}
 function pulse(){ssRpc('ss_tv_pulse',{p_since:lastNow}).then(function(r){
  if(r&&r.reason==='network'){fails++;if(fails>=3)setOffline(true);return}
@@ -254,7 +263,7 @@ function qrTick(){if(!tvKey||!window.QRCode||noQr)return;
   $('cd').textContent='or type: '+r.code;$('ci').style.display='block'})}
 setInterval(qrTick,15000);
 /* ---------- start ---------- */
-build();loadMenu();loadCfg();pulse();
+build();loadMenu();loadCfg();pulse();loadCh();
 refreshBoards().then(function(){tick();setInterval(tick,12000)});
 setInterval(refreshBoards,45000);setInterval(loadMenu,30000);setInterval(loadCfg,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden){loadMenu();loadCfg();loadFounders()}});
 </script></body></html>
