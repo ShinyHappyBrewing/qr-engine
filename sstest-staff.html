@@ -149,7 +149,7 @@ $('tvadd').onclick=function(){if(TVM.length>=8){say('Eight lines is the most tha
 $('tvsave').onclick=function(){call('ss_staff_tv_menu_set',{p_items:TVM}).then(function(r){if(r&&r.ok){TVM=r.items;tvDraw();say('Saved. The TV will show it within 5 minutes.')}else say('Could not save that.')}).catch(function(){})};
 
 var SCR={},SLD=[],DAYN=['Su','Mo','Tu','We','Th','Fr','Sa'];
-var SCO='<option value="board">Leaderboard</option><option value="tap">On Tap list</option><option value="highlight">Highlights</option>';
+var SCO='<option value="board">Leaderboard</option><option value="tap">On Tap list</option><option value="highlight">Highlights</option><option value="founders">Founding Circle names</option>';
 function scDraw(){$('scm').innerHTML=['1','2','3','4'].map(function(k){var c=SCR[k]||{big:'board',small:'tap',qr:true};
  return '<div class="scr4"><b>Screen '+k+'</b><div><label style="margin:0">Big</label><select data-s="'+k+'" data-f="big">'+SCO+'</select></div><div><label style="margin:0">Small</label><select data-s="'+k+'" data-f="small">'+SCO+'</select></div><label class="cb"><input type="checkbox" data-s="'+k+'" data-f="qr"'+(c.qr!==false?' checked':'')+'>QR</label></div>'}).join('');
  ['1','2','3','4'].forEach(function(k){var c=SCR[k]||{big:'board',small:'tap'};$('scm').querySelector('select[data-s="'+k+'"][data-f="big"]').value=c.big;$('scm').querySelector('select[data-s="'+k+'"][data-f="small"]').value=c.small})}
