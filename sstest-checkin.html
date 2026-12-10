@@ -10,12 +10,13 @@ var $=function(i){return document.getElementById(i)},card=$('card'),poll=null;
 var code=new URLSearchParams(location.search).get('c')||'';
 function show(h){card.innerHTML=h}
 function prog(s){var h='';
- if(s&&s.rewards&&s.rewards.length){h+='<div class="pulse" style="margin-top:12px"><div class="big">Show this screen to the bartender</div><div class="who">'+ssEsc(s.handle||'')+'</div><p class="sub">'+s.rewards.map(function(x){return 'Visit '+ssEsc(x.visit)+': <b>'+ssEsc(x.reward)+'</b>'}).join('<br>')+'</p></div>'}
+ if(s&&s.rewards&&s.rewards.length){h+='<div class="pulse" style="margin-top:12px"><div class="big">&#127881; You earned a reward!</div><p class="sub">Show this screen to the bartender to claim it.</p><div class="who">'+ssEsc(s.handle||'')+'</div><p class="sub">'+s.rewards.map(function(x){return 'Visit '+ssEsc(x.visit)+': <b>'+ssEsc(x.reward)+'</b>'}).join('<br>')+'</p></div>'}
  if(s&&s.next)h+='<p class="sub" style="margin-top:12px">'+(s.next.to_go===1?'1 more visit':ssEsc(s.next.to_go)+' more visits')+' to your next reward: '+ssEsc(s.next.reward)+'.</p>';
  else if(s&&s.visits)h+='<p class="sub" style="margin-top:12px">You have reached the top of the ladder.</p>';
  return h}
-function idScreen(handle){
- show('<div class="pulse"><div class="big">Show this screen to the bartender</div><div class="who">'+ssEsc(handle)+'</div><p class="sub">Have your ID ready. This only happens the first time.</p></div>');
+function idScreen(handle,s){
+ var r=s&&s.rewards&&s.rewards.length?'<p class="sub" style="margin-top:12px">You earned: '+s.rewards.map(function(x){return '<b>'+ssEsc(x.reward)+'</b>'}).join(', ')+'. Ask the bartender to claim your reward.</p>':'';
+ show('<div class="pulse"><div class="big">Show this screen to the bartender</div><div class="who">'+ssEsc(handle)+'</div><p class="sub">Have your ID ready to check in and claim your reward. The ID check only happens the first time.</p>'+r+'</div>');
 }
 function watch(){
  var t=ssTok();if(!t)return;
@@ -56,7 +57,7 @@ function run(){
  ssRpc('ss_check_in',{p_token:t,p_code:code}).then(function(r){
   if(r&&r.ok){
    ssRpc('ss_checkin_status',{p_token:t}).then(function(s){
-    if(s&&s.ok&&s.needs_id){idScreen(s.handle);watch()}
+    if(s&&s.ok&&s.needs_id){idScreen(s.handle,s);watch()}
     else show('<div class="big ok">'+(r.already?'You are already checked in today.':'You are checked in. Cheers!')+'</div><p class="sub">'+(s&&s.handle?ssEsc(s.handle)+' · ':'')+'visit '+ssEsc(r.visits)+'</p>'+prog(s))})
    return}
   var m={no_session:'Your session expired. Open your name page and get back in.',day_pass:'Day passes cannot check in. Keep your name first, on your name page.',bad_code:'That code is old. Scan the screen again.',network:'Could not reach the server.'};
