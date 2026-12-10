@@ -18,6 +18,7 @@
  <div class="card"><h2>On Tap list</h2><p class="sub">What shows in the On Tap box on the TV. Change a line, add one or remove one, then tap Save. The TV picks it up within a minute.</p>
   <div id="tvm"></div>
   <button class="btn alt" id="tvadd" style="margin-top:10px">Add a line</button> <button class="btn" id="tvsave" style="margin-top:10px">Save to TV</button></div>
+ <div class="card" data-adm><h2>Opening switch</h2><p class="sub" id="opsub">Loading...</p><button class="btn" id="opbtn" hidden></button></div>
  </div>
  <div class="panel" id="p-cornhole" hidden>
  <div class="card"><h2>Cornhole boards</h2><p class="sub">Players score their own games from their phones. You can fix or end anything here. Updates every few seconds.</p><div id="chb"></div></div>
@@ -88,7 +89,7 @@ $('go').onclick=function(){$('lm').textContent='';
  .catch(function(){$('lm').textContent='Could not reach the server.'})};
 $('out').onclick=function(e){e.preventDefault();out()};
 var ROLE='';
-function showTab(k){document.querySelectorAll('.panel').forEach(function(p){p.hidden=p.id!=='p-'+k});document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===k)});try{history.replaceState(null,'','#'+k)}catch(e){}if(k==='home'){loadQueue();loadRw()}if(k==='cornhole'){chLoad();tLoad()}}
+function showTab(k){document.querySelectorAll('.panel').forEach(function(p){p.hidden=p.id!=='p-'+k});document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===k)});try{history.replaceState(null,'','#'+k)}catch(e){}if(k==='home'){loadQueue();loadRw();opLoad()}if(k==='cornhole'){chLoad();tLoad()}}
 $('tabs').onclick=function(e){var b=e.target.closest('button[data-t]');if(b)showTab(b.dataset.t)};
 function start(email){call('admin_me',{}).then(function(me){
  if(!me||!me.role){showLogin('That account is not set up as Shinyside staff.');return}
@@ -215,6 +216,16 @@ $('p-cornhole').addEventListener('click',function(e){var b=e.target.closest('but
 
 /* ---------- tournament ---------- */
 var TSS=null,TSIG='';
+
+var OPS=null;
+function opDraw(){var r=OPS,on=r&&r.on;if(!r){$('opsub').textContent='Could not load the switch.';$('opbtn').hidden=true;return}
+ var at='';try{if(r.at)at=new Date(r.at).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){}
+ $('opsub').textContent=on?'ON'+(at?' since '+at:'')+'. New names need the TV code, so people must be in the taproom. Saved players rank only with on-site scores (they must check in that day). Day passes are unchanged.':'OFF. Everything works from anywhere, like the test build.';
+ $('opbtn').hidden=false;$('opbtn').textContent=on?'Turn opening OFF':'Turn opening ON';$('opbtn').className='btn'+(on?' alt':'')}
+function opLoad(){ssRpc('ss_opening_state',{}).then(function(r){OPS=r&&typeof r.on==='boolean'?r:null;opDraw()})}
+document.addEventListener('click',function(e){if(!e.target||e.target.id!=='opbtn'||!OPS)return;var on=!OPS.on;
+ if(!confirm(on?'Turn opening ON? New names will need the TV code, and weekly and all-time boards start fresh from this moment.':'Turn opening OFF? Everything goes back to working from anywhere.'))return;
+ call('ss_staff_opening_set',{p_on:on}).then(function(r){if(r&&r.ok){OPS=r.opening;opDraw();say(on?'Opening is ON.':'Opening is OFF.')}else say('Could not change the switch. Only managers and admins can.')}).catch(function(){})});
 function tLoad(){ssRpc('ss_t_state',{}).then(function(r){TSS=r&&r.id?r:null;tDraw()})}
 function tDraw(){var sg=JSON.stringify([TSS,CHS&&CHS.boards_n]);var ae=document.activeElement;if(sg===TSIG||(ae&&ae.matches&&ae.matches('input,select')&&ae.closest('#tnb')))return;TSIG=sg;var t=TSS,h='';var adm=ROLE==='admin'||ROLE==='manager';
  if(!t||t.status==='done'){
