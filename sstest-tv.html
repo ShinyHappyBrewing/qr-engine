@@ -10,7 +10,18 @@ body{overflow:hidden;background:radial-gradient(60vw 50vw at 12% 8%,rgba(0,169,2
 .hd img{height:100%;width:auto;border-radius:calc(.8*var(--u));filter:drop-shadow(0 0 calc(1*var(--u)) rgba(0,169,206,.55))}
 .brand{font-size:calc(1.7*var(--u));letter-spacing:calc(.5*var(--u));color:var(--bl);font-weight:800}
 .brand small{display:block;font-size:calc(1.15*var(--u));letter-spacing:calc(.12*var(--u));color:#cfe;font-weight:500;margin-top:calc(.3*var(--u))}
-.clk{margin-left:auto;font-size:calc(2.4*var(--u));font-weight:700;opacity:.9}
+.sp{flex:1}.clk{margin-left:calc(2.5*var(--u));font-size:calc(2.4*var(--u));font-weight:700;opacity:.9}
+.here{display:none;font-size:calc(1.7*var(--u));font-weight:700;color:var(--bl);border:calc(.12*var(--u)) solid rgba(0,169,206,.6);border-radius:calc(2*var(--u));padding:calc(.5*var(--u)) calc(1.4*var(--u));background:rgba(0,169,206,.12)}
+#flash{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;text-align:center;background:radial-gradient(60vw 50vh at 50% 50%,rgba(0,110,140,.92),rgba(5,8,12,.96));animation:pop .5s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+#flash .fk{font-size:calc(2.6*var(--u));letter-spacing:calc(.8*var(--u));color:var(--bl);font-weight:800}
+#flash .fn{font-size:calc(9*var(--u));font-weight:800;line-height:1.1;margin:calc(1*var(--u)) 0;text-shadow:0 0 calc(3*var(--u)) rgba(0,169,206,.9)}
+#flash .fn .bdg{font-size:.3em;margin-left:calc(1*var(--u))}
+#flash .fs{font-size:calc(2.4*var(--u));color:#cfe}
+#quiet{position:fixed;inset:0;z-index:60;display:none;background:#000;color:#16252b;font-weight:800}
+#quiet div{position:absolute;text-align:center;letter-spacing:calc(.5*var(--u))}
+.ft.closing{background:rgba(0,169,206,.22);border-radius:calc(1*var(--u));padding:0 calc(1.2*var(--u));color:#fff;font-size:calc(2*var(--u));animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 calc(2*var(--u)) rgba(0,169,206,.8)}}
 .main{flex:1;display:grid;grid-template-columns:1fr calc(31*var(--u));gap:calc(2*var(--u));min-height:0;margin-top:calc(1.2*var(--u))}
 .card2{background:linear-gradient(160deg,rgba(24,30,34,.94),rgba(12,14,16,.94));border:calc(.12*var(--u)) solid rgba(0,169,206,.55);border-radius:calc(1.6*var(--u));box-shadow:0 0 calc(2.4*var(--u)) rgba(0,169,206,.25),inset 0 0 calc(2*var(--u)) rgba(0,169,206,.06);padding:calc(1.8*var(--u)) calc(2.4*var(--u));min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .card2.sm{flex:1;padding:calc(1.2*var(--u)) calc(1.5*var(--u))}
@@ -61,7 +72,7 @@ body{overflow:hidden;background:radial-gradient(60vw 50vw at 12% 8%,rgba(0,169,2
 .scr{color:#668;font-size:calc(1*var(--u))}
 </style></head><body>
 <div class="tv">
- <div class="hd"><img id="lg" alt="Shiny Happy Brewing" src="https://shinyhappybrewing.com/hs-fs/hubfs/IMG_6504.jpeg?width=300&height=321&name=IMG_6504.jpeg"><div class="brand">SHINYSIDE<small>The community living room</small></div><div class="clk" id="clk"></div></div>
+ <div class="hd"><img id="lg" alt="Shiny Happy Brewing" src="https://shinyhappybrewing.com/hs-fs/hubfs/IMG_6504.jpeg?width=300&height=321&name=IMG_6504.jpeg"><div class="brand">SHINYSIDE<small>The community living room</small></div><div class="sp"></div><div class="here" id="here"></div><div class="clk" id="clk"></div></div>
  <div class="main">
   <div class="card2 big" id="bigc"></div>
   <div class="side">
@@ -69,8 +80,9 @@ body{overflow:hidden;background:radial-gradient(60vw 50vw at 12% 8%,rgba(0,169,2
    <div id="ci"><div class="row"><div id="qr"></div><div class="t"><div>Scan to<br>check in</div><div id="cd"></div></div></div></div>
   </div>
  </div>
- <div class="ft"><div><b>Whatever you drink, you belong here.</b> Please drink responsibly.</div><div class="scr" id="s"></div></div>
+ <div class="ft" id="ft"><div id="ftl"><b>Whatever you drink, you belong here.</b> Please drink responsibly.</div><div class="scr" id="s"></div></div>
 </div>
+<div id="flash"></div><div id="quiet"><div id="qt"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="sstest.js"></script><script>
 var $=function(i){return document.getElementById(i)};
@@ -87,12 +99,13 @@ var MENU=[
  {e:'🌿',n:'THC Beverages',d:'21+ only'},
  {e:'🍋',n:'Non-Alcoholic',d:'Everybody gets a good drink'},
  {e:'🍸',n:'Cocktails and Wine',d:'Mixed drinks, cocktails, wine'}];
+try{var mc=JSON.parse(localStorage.getItem('ss_tv_menu_c'));if(Array.isArray(mc)&&mc.length)MENU=mc}catch(e){}
 var ORDER=['perfect_pour','hop_match','hop_drop','hop_eater','bar_run','hop_snake'];
-var data={},SLIDES=[],CFG={big:'board',small:'tap',qr:true},cfgKey='';
+var data={},SLIDES=[],CFG={big:'board',small:'tap',qr:true},cfgKey='',OPTS={},OFFLINE=false;
 function refreshBoards(){return Promise.all(ORDER.map(function(g){return ssRpc('ss_leaderboard',{p_game:g,p_period:'day'}).then(function(d){data[g]=ssRows(d)}).catch(function(){})}))}
-function loadMenu(){ssRpc('ss_tv_menu',{}).then(function(r){if(Array.isArray(r)&&r.length){MENU=r;taps.forEach(function(t){t.draw()})}}).catch(function(){})}
+function loadMenu(){ssRpc('ss_tv_menu',{}).then(function(r){if(Array.isArray(r)&&r.length){MENU=r;try{localStorage.setItem('ss_tv_menu_c',JSON.stringify(r))}catch(e){}taps.forEach(function(t){t.draw()})}}).catch(function(){})}
 function loadCfg(){ssRpc('ss_tv_config',{}).then(function(r){
- if(!r||!r.screens)return;SLIDES=Array.isArray(r.slides)?r.slides:[];
+ if(!r||!r.screens)return;SLIDES=Array.isArray(r.slides)?r.slides:[];OPTS=r.opts||{};drawHere();closingTick();quietTick();
  var c=r.screens[String(screen)]||{big:'board',small:'tap',qr:true},k=JSON.stringify(c);
  if(k!==cfgKey){cfgKey=k;CFG=c;build()}
  else hls.forEach(function(h){h.next(true)})}).catch(function(){})}
@@ -127,11 +140,12 @@ function mkHl(el,sm){
  o.next();return o}
 function build(){
  boards=[];taps=[];hls=[];
- [['bigc',CFG.big,false],['smc',CFG.small,true]].forEach(function(x){var el=$(x[0]);el.className='card2 '+(x[2]?'sm':'big');
-  if(x[1]==='tap')taps.push(mkTap(el,x[2]));
+ [['bigc',OFFLINE?'tap':CFG.big,false],['smc',OFFLINE?'offline':CFG.small,true]].forEach(function(x){var el=$(x[0]);el.className='card2 '+(x[2]?'sm':'big');
+  if(x[1]==='offline')el.innerHTML='<div class="hl"><div class="k">WI-FI MOMENT</div><div class="t">The taps are still flowing.</div><div class="p">This screen lost its connection. Scores and check-in come back on their own.</div></div>';
+  else if(x[1]==='tap')taps.push(mkTap(el,x[2]));
   else if(x[1]==='highlight'){el.innerHTML='';hls.push(mkHl(el,x[2]))}
   else{var b=mkBoard(el,x[2]);boards.push(b);b.show(curGame())}});
- var ci=$('ci');if(CFG.qr===false){ci.style.display='none';lastCode='';noQr=true}else{noQr=false;qrTick()}}
+ var ci=$('ci');if(CFG.qr===false||OFFLINE){ci.style.display='none';lastCode='';noQr=true}else{noQr=false;qrTick()}}
 
 /* ---------- rotation ---------- */
 var k0=screen-1,first=true,cur=null;
@@ -142,6 +156,40 @@ function tick(){var p=pool();cur=p[k0%p.length];k0++;
 setInterval(function(){taps.forEach(function(t){t.hl()})},3500);
 setInterval(function(){hls.forEach(function(h){h.next()})},9000);
 </script><script>
+
+/* ---------- extras: who's here, welcome flash, closing soon, quiet hours, offline ---------- */
+var lastNow=null,fails=0,hereN=0,queue=[],flashing=false;
+var LINES=['Grab a seat. Beat the room.','Your name is on the big screen. No pressure.','The taps are glad you are here.','Good to see you.'];
+function drawHere(){var el=$('here'),h=OPTS.here||{on:true,min:3};
+ if(h.on===false||OFFLINE||hereN<(h.min==null?3:h.min)){el.style.display='none';return}
+ el.textContent=hereN+' checked in today';el.style.display='block'}
+function inQuiet(){var q=OPTS.quiet;if(!q||!q.on)return false;var n=new Date(),m=n.getHours()*60+n.getMinutes();
+ var f=q.from.split(':'),t=q.to.split(':'),a=+f[0]*60+ +f[1],b=+t[0]*60+ +t[1];return a<=b?(m>=a&&m<b):(m>=a||m<b)}
+function runFlash(){if(flashing||!queue.length)return;if(inQuiet()){queue=[];return}
+ flashing=true;var a=queue.shift(),f=$('flash');
+ f.innerHTML='<div><div class="fk">WELCOME IN</div><div class="fn">'+ssEsc(a.h)+ssBadge(a.b)+'</div><div class="fs">'+LINES[Math.floor(Math.random()*LINES.length)]+'</div></div>';
+ f.style.display='flex';setTimeout(function(){f.style.display='none';flashing=false;setTimeout(runFlash,400)},6500)}
+function setOffline(v){if(v===OFFLINE)return;OFFLINE=v;build();drawHere();if(!v){refreshBoards();loadCfg();loadMenu()}}
+function pulse(){ssRpc('ss_tv_pulse',{p_since:lastNow}).then(function(r){
+ if(r&&r.reason==='network'){fails++;if(fails>=3)setOffline(true);return}
+ if(!r||!r.ok)return;
+ fails=0;if(OFFLINE)setOffline(false);
+ var nowMs=Date.parse(r.now);lastNow=r.now;hereN=r.here||0;drawHere();
+ if(OPTS.flash!==false&&Array.isArray(r.arrivals))r.arrivals.forEach(function(a){if(Date.parse(a.t)>nowMs-120000)queue.push(a)});
+ runFlash()})}
+function fmtT(h,m){var ap=h>=12?'PM':'AM',hh=h%12||12;return hh+(m?':'+('0'+m).slice(-2):'')+' '+ap}
+var ftDefault=$('ftl').innerHTML;
+function closingTick(){var c=OPTS.closing,ft=$('ft'),l=$('ftl');
+ function reset(){if(ft.classList.contains('closing')){ft.classList.remove('closing');l.innerHTML=ftDefault}}
+ if(!c||!c.on){reset();return}
+ var now=new Date(),biz=new Date(now.getTime()-3*3600e3),t=(c.times||[])[biz.getDay()];
+ if(!t){reset();return}
+ var p=t.split(':'),h=+p[0],m=+p[1],cl=new Date(biz.getFullYear(),biz.getMonth(),biz.getDate()+(h<3?1:0),h,m),left=(cl-now)/60000;
+ if(left>0&&left<=(c.lead||30)){ft.classList.add('closing');l.innerHTML='<b>'+ssEsc(String(c.text||'Last call. We close at {time}.').replace('{time}',fmtT(h,m)))+'</b>'}else reset()}
+function quietTick(){var q=$('quiet'),on=inQuiet();q.style.display=on?'block':'none';
+ if(on){var qt=$('qt');qt.style.left=(5+Math.random()*50)+'vw';qt.style.top=(8+Math.random()*60)+'vh';qt.innerHTML='<div style="font-size:5vw;position:static">'+ssEsc(new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))+'</div><div style="font-size:1.6vw;position:static">SHINYSIDE</div>'}}
+setInterval(function(){closingTick()},20000);setInterval(quietTick,60000);setInterval(pulse,5000);
+
 /* ---------- check-in QR: only shows when the page address has ?key=... ---------- */
 var tvKey=new URLSearchParams(location.search).get('key'),noQr=false,lastCode='';
 function qrTick(){if(!tvKey||!window.QRCode||noQr)return;
@@ -156,7 +204,7 @@ function qrTick(){if(!tvKey||!window.QRCode||noQr)return;
   $('cd').textContent='or type: '+r.code;$('ci').style.display='block'})}
 setInterval(qrTick,15000);
 /* ---------- start ---------- */
-build();loadMenu();loadCfg();
+build();loadMenu();loadCfg();pulse();
 refreshBoards().then(function(){tick();setInterval(tick,12000)});
 setInterval(refreshBoards,45000);setInterval(loadMenu,300000);setInterval(loadCfg,300000);
 </script></body></html>
