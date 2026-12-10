@@ -1,0 +1,13 @@
+{
+  "name": "Staff",
+  "short_name": "Staff",
+  "description": "SHINYSIDE staff hub",
+  "start_url": "sstest-staff.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
+  "icons": [
+    {"src": "https://shinyhappybrewing.com/hs-fs/hubfs/IMG_6504.jpeg?width=300&height=321&name=IMG_6504.jpeg", "sizes": "300x321", "type": "image/jpeg", "purpose": "any"}
+  ]
+}
