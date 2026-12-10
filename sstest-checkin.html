@@ -5,10 +5,15 @@
 <div id="card" class="card"><p class="sub">Checking you in...</p></div>
 <p class="sub"><a href="sstest-play.html">My name</a> · <a href="sstest-leaderboard.html">Leaderboards</a></p>
 <p class="test">Test build.</p></div>
-<script src="sstest.js"></script><script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';document.head.appendChild(s)"></script><script src="sstest.js"></script><script>
 var $=function(i){return document.getElementById(i)},card=$('card'),poll=null;
 var code=new URLSearchParams(location.search).get('c')||'';
 function show(h){card.innerHTML=h}
+function prog(s){var h='';
+ if(s&&s.rewards&&s.rewards.length){h+='<div class="pulse" style="margin-top:12px"><div class="big">Show this screen to the bartender</div><div class="who">'+ssEsc(s.handle||'')+'</div><p class="sub">'+s.rewards.map(function(x){return 'Visit '+ssEsc(x.visit)+': <b>'+ssEsc(x.reward)+'</b>'}).join('<br>')+'</p></div>'}
+ if(s&&s.next)h+='<p class="sub" style="margin-top:12px">'+(s.next.to_go===1?'1 more visit':ssEsc(s.next.to_go)+' more visits')+' to your next reward: '+ssEsc(s.next.reward)+'.</p>';
+ else if(s&&s.visits)h+='<p class="sub" style="margin-top:12px">You have reached the top of the ladder.</p>';
+ return h}
 function idScreen(handle){
  show('<div class="pulse"><div class="big">Show this screen to the bartender</div><div class="who">'+ssEsc(handle)+'</div><p class="sub">Have your ID ready. This only happens the first time.</p></div>');
 }
@@ -17,18 +22,42 @@ function watch(){
  clearInterval(poll);
  poll=setInterval(function(){ssRpc('ss_checkin_status',{p_token:t}).then(function(s){
   if(!s||!s.ok){clearInterval(poll);ssSetTok(null);show('<div class="big">Your name was removed.</div><p class="sub">Ask the bartender if you have questions.</p>');return}
-  if(!s.needs_id){clearInterval(poll);show('<div class="big ok">You are checked in. Cheers!</div><p class="sub">'+ssEsc(s.handle)+' · visit '+ssEsc(s.visits)+'</p>')}
+  if(!s.needs_id){clearInterval(poll);show('<div class="big ok">You are checked in. Cheers!</div><p class="sub">'+ssEsc(s.handle)+' · visit '+ssEsc(s.visits)+'</p>'+prog(s))}
  })},4000)}
+
+var scanStream=null,scanOn=false;
+function stopScan(){scanOn=false;if(scanStream){scanStream.getTracks().forEach(function(x){x.stop()});scanStream=null}var b=$('scanbox');if(b)b.hidden=true;var s=$('scanbtn');if(s)s.hidden=false}
+function codeFrom(txt){
+ try{var u=new URL(txt,location.href);var c=u.searchParams.get('c');if(c&&/^[a-z0-9]{3,10}$/i.test(c))return c.toLowerCase()}catch(e){}
+ return /^[a-z0-9]{3,10}$/i.test(txt)?txt.toLowerCase():null}
+function startScan(){
+ var m=$('sm');m.textContent='';
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.jsQR){m.textContent='Camera scanning is not available here. Type the code below.';return}
+ navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(function(st){
+  scanStream=st;scanOn=true;var v=$('vid');v.srcObject=st;$('scanbox').hidden=false;$('scanbtn').hidden=true;v.play();
+  $('scanstop').onclick=stopScan;
+  var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  (function loop(){
+   if(!scanOn)return;
+   if(v.readyState>=2&&v.videoWidth){
+    var w=Math.min(640,v.videoWidth),h=Math.round(w*v.videoHeight/v.videoWidth);cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);
+    var r=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
+    if(r&&r.data){var c=codeFrom(r.data);if(c){stopScan();location.href='sstest-checkin.html?c='+encodeURIComponent(c);return}
+     m.textContent='That QR code is not the check-in code.'}
+   }
+   requestAnimationFrame(loop)})()
+ }).catch(function(){m.textContent='Camera is blocked. Allow the camera for this page, or type the code below.'})}
 function run(){
  var t=ssTok();
  if(!t){show('<div class="big">Sign in first</div><p class="sub">Open <a href="sstest-play.html">your name page</a>, get back in with your name and code, then scan the screen again.</p>');return}
- if(!code){show('<div class="big">Check in</div><p class="sub">Scan the QR code on the TV with your phone camera, or type the code shown under it.</p><input id="mc" maxlength="10" autocomplete="off" autocapitalize="off" placeholder="Code from the TV"><button id="mgo">Check in</button><div class="msg" id="mm"></div>');
-  $('mgo').onclick=function(){var c=$('mc').value.trim().toLowerCase();if(!c){$('mm').textContent='Type the code first.';return}location.href='sstest-checkin.html?c='+encodeURIComponent(c)};return}
+ if(!code){show('<div class="big">Check in</div><p class="sub">Point your camera at the QR code on the TV.</p><button id="scanbtn">Scan the TV</button><div id="scanbox" hidden><video id="vid" playsinline muted style="width:100%;border-radius:12px;background:#000"></video><button id="scanstop" class="alt">Cancel</button></div><div class="msg" id="sm"></div><p class="sub" style="margin-top:18px">Camera not working? Type the code under the QR code instead.</p><input id="mc" maxlength="10" autocomplete="off" autocapitalize="off" placeholder="Code from the TV"><button id="mgo" class="alt">Check in with code</button><div class="msg" id="mm"></div>');
+  $('mgo').onclick=function(){var c=$('mc').value.trim().toLowerCase();if(!c){$('mm').textContent='Type the code first.';return}location.href='sstest-checkin.html?c='+encodeURIComponent(c)};
+  $('scanbtn').onclick=startScan;return}
  ssRpc('ss_check_in',{p_token:t,p_code:code}).then(function(r){
   if(r&&r.ok){
    ssRpc('ss_checkin_status',{p_token:t}).then(function(s){
     if(s&&s.ok&&s.needs_id){idScreen(s.handle);watch()}
-    else show('<div class="big ok">'+(r.already?'You are already checked in today.':'You are checked in. Cheers!')+'</div><p class="sub">'+(s&&s.handle?ssEsc(s.handle)+' · ':'')+'visit '+ssEsc(r.visits)+'</p>')})
+    else show('<div class="big ok">'+(r.already?'You are already checked in today.':'You are checked in. Cheers!')+'</div><p class="sub">'+(s&&s.handle?ssEsc(s.handle)+' · ':'')+'visit '+ssEsc(r.visits)+'</p>'+prog(s))})
    return}
   var m={no_session:'Your session expired. Open your name page and get back in.',day_pass:'Day passes cannot check in. Keep your name first, on your name page.',bad_code:'That code is old. Scan the screen again.',network:'Could not reach the server.'};
   show('<div class="big">Not checked in</div><p class="msg">'+ssEsc(m[r&&r.reason]||'Something went wrong.')+'</p>')})}
