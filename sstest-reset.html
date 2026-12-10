@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>SHINYSIDE code reset</title><link rel="stylesheet" href="sstest.css"></head><body><div class="wrap">
+<h1>SHINYSIDE</h1><p class="sub">Forgot your code? No sweat.</p>
+<div id="ask" class="card" hidden>
+ <label>The email you saved your name with</label><input id="em" type="email" autocomplete="email">
+ <button id="send">Email me a reset link</button><div class="msg" id="am"></div></div>
+<div id="set" class="card" hidden>
+ <p>Resetting the code for <b id="hn"></b>.</p>
+ <label>New 4-digit code</label><input id="nc" inputmode="numeric" maxlength="4" autocomplete="off">
+ <button id="go">Save my new code</button><div class="msg" id="sm"></div></div>
+<p class="sub"><a href="sstest-play.html">Back to my name</a></p>
+<p class="test">Test build.</p></div>
+<script src="sstest.js"></script><script>
+var $=function(i){return document.getElementById(i)};
+var t=new URLSearchParams(location.search).get('t')||'';
+if(!t){$('ask').hidden=false}
+else ssRpc('ss_reset_check',{p_token:t}).then(function(r){
+ if(r&&r.ok){$('hn').textContent=r.handle;$('set').hidden=false}
+ else{$('ask').hidden=false;$('am').textContent='That link has expired or was already used. Ask for a new one.'}});
+$('send').onclick=function(){var e=$('em').value.trim();
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$('am').textContent='That email does not look right.';return}
+ $('send').disabled=true;
+ fetch(SS_URL+'/functions/v1/ss-reset',{method:'POST',headers:{'Content-Type':'application/json','apikey':SS_KEY},body:JSON.stringify({email:e})})
+  .then(function(){$('am').textContent='If that email has a SHINYSIDE name, a reset link is on its way. Check spam too. It works once and lasts 30 minutes.'})
+  .catch(function(){$('am').textContent='Could not reach the server. Try again.';$('send').disabled=false})};
+$('go').onclick=function(){var c=$('nc').value.trim();
+ if(!/^[0-9]{4}$/.test(c)){$('sm').textContent='Code must be exactly 4 digits.';return}
+ ssRpc('ss_reset_finish',{p_token:t,p_code:c}).then(function(r){
+  if(r&&r.ok){ssSetTok(r.token);$('sm').textContent='Done. You are signed in as '+r.handle+'.';setTimeout(function(){location.href='sstest-play.html'},1200)}
+  else $('sm').textContent=r&&r.reason==='code'?'Code must be exactly 4 digits.':'That link has expired or was already used. Ask for a new one.'})};
+</script></body></html>
