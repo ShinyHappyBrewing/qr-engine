@@ -9,13 +9,14 @@
  <div id="keepf" hidden>
   <label>Email (for getting your name back)</label><input id="e" type="email" autocomplete="email">
   <label>4-digit code</label><input id="c" inputmode="numeric" maxlength="4" autocomplete="off">
-  <label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:14px"><input type="checkbox" id="a1" style="width:auto;margin-top:3px"> <span>I am 21 or older</span></label><button id="save">Save my name</button>
+  <label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:14px"><input type="checkbox" id="a1" style="width:auto;margin-top:3px"> <span>I am 21 or older</span></label>
+  <label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:14px"><input type="checkbox" id="n1" style="width:auto;margin-top:3px"> <span>Send me the SHINYSIDE newsletter (optional)</span></label><button id="save">Save my name</button>
  </div>
  <div class="msg" id="m"></div>
 </div>
 <div id="back" class="card"><b>Already have a name?</b>
  <input id="lh" placeholder="Name" maxlength="20"><input id="lc" inputmode="numeric" maxlength="4" placeholder="4-digit code">
- <button id="login" class="alt">Get back in</button><div class="msg" id="lm"></div></div>
+ <button id="login" class="alt">Get back in</button><div class="msg" id="lm"></div><p class="sub"><a href="sstest-reset.html">Forgot your code?</a></p></div>
 <p class="sub"><a href="sstest-leaderboard.html">Leaderboards</a> · <a href="sstest-cornhole.html">Cornhole</a> · <a href="sstest-tv.html?screen=1">TV page</a></p>
 <p class="test">Test build. Names and scores here may be wiped any time.</p></div>
 <script src="sstest.js"></script><script>
@@ -24,18 +25,19 @@ function show(r){ssSetTok(r.token);refresh()}
 function refresh(){var t=ssTok();if(!t)return;ssRpc('ss_me',{p_token:t}).then(function(r){
  if(!r||!r.ok){ssSetTok(null);return}
  $('me').hidden=false;$('pick').hidden=true;$('back').hidden=true;
- var up=r.kind==='day'?'<button id="upb">Keep this name</button><div id="upf" hidden><label>Email (for getting your name back)</label><input id="ue" type="email" autocomplete="email"><label>4-digit code</label><input id="uc" inputmode="numeric" maxlength="4" autocomplete="off"><label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="a2" style="width:auto;margin-top:3px"> <span>I am 21 or older</span></label><button id="ups">Save my name</button></div><div class="msg" id="um"></div>':'';
- $('me').innerHTML='You are <b>'+ssEsc(r.handle)+'</b>'+ssBadge(r.badge)+' ('+(r.kind==='saved'?'saved name':'day pass')+')<br>'+up+(r.kind==='saved'&&r.next?'<p class="sub">'+ssEsc(r.visits)+' visit'+(r.visits==1?'':'s')+' so far. Next reward: '+ssEsc(r.next.reward)+' ('+(r.next.to_go===1?'1 more visit':ssEsc(r.next.to_go)+' more visits')+').</p>':'')+(r.kind==='saved'?'<a href="sstest-checkin.html"><button type="button">Check in at the taproom</button></a>':'')+'<button id="out" class="alt">Not me</button><button id="del" class="alt">Delete my name and scores</button>';
+ var up=r.kind==='day'?'<button id="upb">Keep this name</button><div id="upf" hidden><label>Email (for getting your name back)</label><input id="ue" type="email" autocomplete="email"><label>4-digit code</label><input id="uc" inputmode="numeric" maxlength="4" autocomplete="off"><label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="a2" style="width:auto;margin-top:3px"> <span>I am 21 or older</span></label><label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="n2" style="width:auto;margin-top:3px"> <span>Send me the SHINYSIDE newsletter (optional)</span></label><button id="ups">Save my name</button></div><div class="msg" id="um"></div>':'';
+ $('me').innerHTML='You are <b>'+ssEsc(r.handle)+'</b>'+ssBadge(r.badge)+' ('+(r.kind==='saved'?'saved name':'day pass')+')<br>'+up+(r.kind==='saved'&&r.next?'<p class="sub">'+ssEsc(r.visits)+' visit'+(r.visits==1?'':'s')+' so far. Next reward: '+ssEsc(r.next.reward)+' ('+(r.next.to_go===1?'1 more visit':ssEsc(r.next.to_go)+' more visits')+').</p>':'')+(r.kind==='saved'?(r.news?'<p class="sub">Newsletter: on. Use the unsubscribe link in any email to leave.</p>':'<button id="news" class="alt" type="button">Join the newsletter</button>'):'')+(r.kind==='saved'?'<a href="sstest-checkin.html"><button type="button">Check in at the taproom</button></a>':'')+'<button id="out" class="alt">Not me</button><button id="del" class="alt">Delete my name and scores</button>';
  if(r.kind==='day'){
   $('upb').onclick=function(){$('upf').hidden=false;$('upb').hidden=true};
-  $('ups').onclick=function(){ssRpc('ss_save_name',{p_token:t,p_email:$('ue').value.trim(),p_code:$('uc').value.trim(),p_age21:$('a2').checked,p_tv:ssTv()}).then(function(x){if(x&&x.ok)refresh();else{if(x&&x.reason==='onsite')ssNeedTv($('um'));$('um').textContent=ssMsg(x)}})};
+  $('ups').onclick=function(){ssRpc('ss_save_name',{p_token:t,p_email:$('ue').value.trim(),p_code:$('uc').value.trim(),p_age21:$('a2').checked,p_tv:ssTv(),p_news:$('n2').checked}).then(function(x){if(x&&x.ok)refresh();else{if(x&&x.reason==='onsite')ssNeedTv($('um'));$('um').textContent=ssMsg(x)}})};
  }
+ if($('news'))$('news').onclick=function(){ssRpc('ss_set_newsletter',{p_token:t}).then(function(){refresh()})};
  $('out').onclick=function(){ssSetTok(null);location.reload()};
  $('del').onclick=function(){if(confirm('Delete your name and all scores?'))ssRpc('ss_delete_me',{p_token:t}).then(function(){ssSetTok(null);location.reload()})};
 })}
 $('today').onclick=function(){ssRpc('ss_claim_day',{p_handle:$('h').value.trim()}).then(function(r){r&&r.ok?show(r):$('m').textContent=ssMsg(r)})};
 $('keep').onclick=function(){$('keepf').hidden=false};
-$('save').onclick=function(){ssRpc('ss_claim_saved',{p_handle:$('h').value.trim(),p_email:$('e').value.trim(),p_code:$('c').value.trim(),p_age21:$('a1').checked,p_tv:ssTv()}).then(function(r){if(r&&r.ok)show(r);else{if(r&&r.reason==='onsite')ssNeedTv($('m'));$('m').textContent=ssMsg(r)}})};
+$('save').onclick=function(){ssRpc('ss_claim_saved',{p_handle:$('h').value.trim(),p_email:$('e').value.trim(),p_code:$('c').value.trim(),p_age21:$('a1').checked,p_tv:ssTv(),p_news:$('n1').checked}).then(function(r){if(r&&r.ok)show(r);else{if(r&&r.reason==='onsite')ssNeedTv($('m'));$('m').textContent=ssMsg(r)}})};
 $('login').onclick=function(){ssRpc('ss_login',{p_handle:$('lh').value.trim(),p_code:$('lc').value.trim()}).then(function(r){r&&r.ok?show(r):$('lm').textContent=ssMsg(r)})};
 refresh();
 </script></body></html>
