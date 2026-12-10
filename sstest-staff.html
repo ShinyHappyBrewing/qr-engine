@@ -20,6 +20,16 @@
   <button class="btn alt" id="tvadd" style="margin-top:10px">Add a line</button> <button class="btn" id="tvsave" style="margin-top:10px">Save to TV</button></div>
  </div>
  <div class="panel" id="p-tv" hidden>
+ <div class="card"><h2>TV extras</h2><p class="sub">Applies to every TV. Changes show up within 5 minutes. Closing times use the TV's clock, so set the TV to Eastern time.</p>
+  <label class="cb"><input type="checkbox" id="xf">Show a welcome flash with the name when someone checks in</label><br>
+  <label class="cb" style="margin-top:8px"><input type="checkbox" id="xh">Show "checked in today" count, once it reaches</label> <input id="xhm" inputmode="numeric" maxlength="2" style="width:4em;display:inline-block;margin:0"> <span class="meta">people (counts anyone who has checked in today, not who is still here)</span>
+  <h3 style="margin:16px 0 4px;font-size:1rem;color:#fff">Closing soon line</h3>
+  <label class="cb"><input type="checkbox" id="xc">Turn on</label> <span class="meta">Starts</span> <input id="xcl" inputmode="numeric" maxlength="3" style="width:4em;display:inline-block;margin:0"> <span class="meta">minutes before closing</span>
+  <label for="xct">Message ({time} becomes the closing time)</label><input id="xct" maxlength="80">
+  <div class="g4" id="xtm"></div><p class="meta">Leave a day empty for no closing line that day. Times after midnight count for the evening before.</p>
+  <h3 style="margin:16px 0 4px;font-size:1rem;color:#fff">Quiet hours</h3>
+  <label class="cb"><input type="checkbox" id="xq">Turn the TV nearly dark between</label> <input type="time" id="xqf" style="width:10.5em;display:inline-block;margin:0"> <span class="meta">and</span> <input type="time" id="xqt" style="width:10.5em;display:inline-block;margin:0">
+  <p><button class="btn" id="xsave" style="margin-top:10px">Save TV extras</button></p></div>
  <div class="card"><h2>TV screens</h2><p class="sub">Each TV has a big section and a small section. Pick what each one shows. Screen number comes from the TV address (?screen=1 to 4). Changes show up on the TV within 5 minutes.</p>
   <div id="scm"></div><button class="btn" id="scsave" style="margin-top:6px">Save screens</button></div>
  <div class="card"><h2>TV highlights</h2><p class="sub">Messages and Time to SHINE fundraisers for any screen section set to Highlights. They rotate. Leave all days unticked for every day, and leave dates empty for no end.</p>
@@ -159,7 +169,16 @@ $('hlm').onchange=function(e){var i=e.target.dataset.i;if(i==null)return;var s=S
 $('hlm').onclick=function(e){var b=e.target.closest('button[data-rm]');if(!b)return;SLD.splice(+b.dataset.rm,1);sdDraw()};
 $('hladd').onclick=function(){if(SLD.length>=24){say('That is the most highlights allowed.');return}SLD.push({kind:'text',on:true,title:'',body:'',days:[]});sdDraw()};
 $('hlsave').onclick=function(){call('ss_staff_tv_slides_set',{p_slides:SLD}).then(function(r){if(r&&r.ok){SLD=r.slides;sdDraw();say('Highlights saved. The TVs pick them up within 5 minutes.')}else say('Could not save the highlights.')}).catch(function(){})};
-function tvCfgLoad(){if(!JWT||$('app').hidden)return;call('ss_tv_config',{}).then(function(r){if(r&&r.screens){SCR=r.screens;SLD=r.slides||[];scDraw();sdDraw()}}).catch(function(){})}
+
+var XD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function xDraw(o){o=o||{};var h=o.here||{on:true,min:3},c=o.closing||{on:false,lead:30,text:'',times:[]},q=o.quiet||{on:false,from:'02:00',to:'10:00'};
+ $('xf').checked=o.flash!==false;$('xh').checked=h.on!==false;$('xhm').value=h.min==null?3:h.min;
+ $('xc').checked=!!c.on;$('xcl').value=c.lead||30;$('xct').value=c.text||'Last call. We close at {time}.';
+ $('xtm').innerHTML=XD.map(function(d,i){return '<div><label>'+d+'</label><input type="time" data-xt="'+i+'" value="'+ssEsc((c.times||[])[i]||'')+'"></div>'}).join('');
+ $('xq').checked=!!q.on;$('xqf').value=q.from||'02:00';$('xqt').value=q.to||'10:00'}
+$('xsave').onclick=function(){var ts=[];document.querySelectorAll('#xtm input').forEach(function(i){ts[+i.dataset.xt]=i.value||''});
+ call('ss_staff_tv_opts_set',{p_opts:{flash:$('xf').checked,here:{on:$('xh').checked,min:parseInt($('xhm').value)||0},closing:{on:$('xc').checked,lead:parseInt($('xcl').value)||30,text:$('xct').value,times:ts},quiet:{on:$('xq').checked,from:$('xqf').value||'02:00',to:$('xqt').value||'10:00'}}}).then(function(r){if(r&&r.ok){xDraw(r.opts);say('TV extras saved. The TVs pick it up within 5 minutes.')}else say('Could not save the TV extras.')}).catch(function(){})};
+function tvCfgLoad(){if(!JWT||$('app').hidden)return;call('ss_tv_config',{}).then(function(r){if(r&&r.screens){SCR=r.screens;SLD=r.slides||[];scDraw();sdDraw();xDraw(r.opts)}}).catch(function(){})}
 function initAuth(){fresh().then(function(tk){if(tk){JWT=tk;var s=rdS();start(s&&s.user&&s.user.email)}})}
 setInterval(loadQueue,8000);setInterval(loadRw,8000);
 initAuth();
