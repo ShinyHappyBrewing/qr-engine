@@ -52,6 +52,16 @@ body{overflow:hidden;background:radial-gradient(60vw 50vw at 12% 8%,rgba(0,169,2
 .it .d{font-size:calc(1.05*var(--u)*var(--f));color:#bfe9f5;font-weight:400;line-height:1.15}
 .big .it .e{font-size:calc(4*var(--u)*var(--f));width:calc(5.4*var(--u))}.big .it .n{font-size:calc(2.8*var(--u)*var(--f))}.big .it .d{font-size:calc(1.7*var(--u)*var(--f))}
 .it.on{background:rgba(0,169,206,.24);box-shadow:0 0 calc(1.4*var(--u)) rgba(0,169,206,.45);opacity:1}
+/* founding circle names */
+.fc{flex:1;min-height:0;display:flex;flex-direction:column}
+.fc .kk{font-size:calc(1.4*var(--u));letter-spacing:calc(.5*var(--u));color:var(--bl);font-weight:800}
+.fc .tt{font-weight:800;line-height:1.05;font-size:calc(4*var(--u))}.sm .fc .tt{font-size:calc(2.1*var(--u))}
+.fc .ct{font-size:calc(1.4*var(--u));color:#bfe9f5;margin:calc(.3*var(--u)) 0 calc(.8*var(--u))}
+.fc .nm{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(9,1fr);grid-auto-columns:1fr;column-gap:calc(1.5*var(--u));font-size:calc(2.1*var(--u));align-content:stretch}
+.sm .fc .nm{grid-template-rows:repeat(6,1fr);font-size:calc(1.45*var(--u))}
+.fc .nm div{display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:calc(.06*var(--u)) solid rgba(255,255,255,.08)}
+.fc .nm .f{color:var(--b);font-weight:800;text-shadow:0 0 calc(.8*var(--u)) rgba(0,169,206,.7)}
+.fc .ty{margin-top:calc(.6*var(--u));font-size:calc(1.3*var(--u));color:#9fd9e8}.sm .fc .ty{display:none}
 /* highlight */
 .hl{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
 .hl .k{font-size:calc(1.4*var(--u));letter-spacing:calc(.4*var(--u));color:var(--bl);margin-bottom:calc(.6*var(--u))}
@@ -111,7 +121,7 @@ function loadCfg(){ssRpc('ss_tv_config',{}).then(function(r){
  else hls.forEach(function(h){h.next(true)})}).catch(function(){})}
 
 /* ---------- panels ---------- */
-var boards=[],taps=[],hls=[];
+var boards=[],taps=[],hls=[],fds=[],FOUND=null;
 function mkBoard(el,sm){
  el.innerHTML='<h1 class="ttl"></h1>'+(sm?'':'<div class="how">Scan the code, pick a name, beat the room.</div>')+'<div class="bb"></div>';
  var t=el.querySelector('.ttl'),b=el.querySelector('.bb');
@@ -123,6 +133,17 @@ function mkTap(el,sm){
  var o={draw:function(){document.documentElement.style.setProperty('--f',MENU.length>(sm?7:8)?'.7':MENU.length>(sm?6:6)?'.8':MENU.length>5?'.9':'1');
   l.innerHTML=MENU.map(function(m){return '<div class="it"><div class="e">'+ssEsc(m.e||'')+'</div><div><div class="n">'+ssEsc(m.n)+'</div>'+(m.d?'<div class="d">'+ssEsc(m.d)+'</div>':'')+'</div></div>'}).join('');i=0;o.hl()},
   hl:function(){var e=l.children;for(var k=0;k<e.length;k++)e[k].classList.toggle('on',k===i%e.length);i++}};
+ o.draw();return o}
+function loadFounders(){ssRpc('ss_tv_founders',{}).then(function(r){if(r&&Array.isArray(r.wall)){FOUND=r;fds.forEach(function(f){f.draw()})}}).catch(function(){})}
+function mkFounders(el,sm){
+ var per=sm?6:27,i=0,pages=[];
+ el.innerHTML='<div class="fc fade"><div class="kk"></div><div class="tt">The Founding Circle</div><div class="ct"></div><div class="nm"></div><div class="ty">Thank you for believing in us first.</div></div>';
+ var box=el.querySelector('.fc'),kk=box.querySelector('.kk'),ct=box.querySelector('.ct'),nm=box.querySelector('.nm');
+ var o={draw:function(){pages=[];if(!FOUND){nm.innerHTML='';return}
+   [['wall','FOUNDING WALL'],['table','HOMETOWN TABLE']].forEach(function(g){var L=FOUND[g[0]]||[];for(var s=0;s<L.length;s+=per)pages.push({k:g[1],all:L.length,from:s,items:L.slice(s,s+per)})});i=0;o.show()},
+  show:function(){if(!pages.length)return;var pg=pages[i%pages.length];kk.textContent=pg.k;ct.textContent=(pg.from+1)+' to '+(pg.from+pg.items.length)+' of '+pg.all;
+   nm.innerHTML=pg.items.map(function(x){return '<div'+(x.f?' class="f"':'')+'>'+ssEsc(x.n)+'</div>'}).join('')},
+  next:function(){if(!pages.length)return;i++;box.classList.add('fo');setTimeout(function(){o.show();box.classList.remove('fo')},400)}};
  o.draw();return o}
 function slideActive(s){if(!s.on)return false;var d=new Date(),iso=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
  if(s.from&&iso<s.from)return false;if(s.to&&iso>s.to)return false;if(s.days&&s.days.length&&s.days.indexOf(d.getDay())<0)return false;return true}
@@ -139,10 +160,11 @@ function mkHl(el,sm){
   box.innerHTML=h}};
  o.next();return o}
 function build(){
- boards=[];taps=[];hls=[];
+ boards=[];taps=[];hls=[];fds=[];
  [['bigc',OFFLINE?'tap':CFG.big,false],['smc',OFFLINE?'offline':CFG.small,true]].forEach(function(x){var el=$(x[0]);el.className='card2 '+(x[2]?'sm':'big');
   if(x[1]==='offline')el.innerHTML='<div class="hl"><div class="k">WI-FI MOMENT</div><div class="t">The taps are still flowing.</div><div class="p">This screen lost its connection. Scores and check-in come back on their own.</div></div>';
   else if(x[1]==='tap')taps.push(mkTap(el,x[2]));
+  else if(x[1]==='founders'){fds.push(mkFounders(el,x[2]));if(!FOUND)loadFounders()}
   else if(x[1]==='highlight'){el.innerHTML='';hls.push(mkHl(el,x[2]))}
   else{var b=mkBoard(el,x[2]);boards.push(b);b.show(curGame())}});
  var ci=$('ci');if(CFG.qr===false||OFFLINE){ci.style.display='none';lastCode='';noQr=true}else{noQr=false;qrTick()}}
@@ -155,6 +177,7 @@ function tick(){var p=pool();cur=p[k0%p.length];k0++;
  boards.forEach(function(b){b.show(cur)});}
 setInterval(function(){taps.forEach(function(t){t.hl()})},3500);
 setInterval(function(){hls.forEach(function(h){h.next()})},9000);
+setInterval(function(){fds.forEach(function(f){f.next()})},9000);setInterval(loadFounders,1800000);
 </script><script>
 
 /* ---------- extras: who's here, welcome flash, closing soon, quiet hours, offline ---------- */
