@@ -43,3 +43,13 @@ function ssScanTv(inp,msg){
      if(r&&r.data){var c=ssCodeFrom(r.data);if(c){inp.value=c;stop();msg.textContent='Got the TV code. Tap Save again.';return}msg.textContent='That QR code is not the TV code.'}}
     requestAnimationFrame(loop)})()
   }).catch(function(){msg.textContent='Camera is blocked. Allow the camera for this page, or type the code from the TV.'})})}
+
+/* Newsletter: sent from the visitor's own browser so HubSpot sees a real visitor (server-side posts were flagged as spam). */
+var ssNewsBusy=false;
+function ssNews(r,tok){
+ if(ssNewsBusy||!r||!r.news||r.news_sent||!r.email)return;ssNewsBusy=true;
+ var ck=(document.cookie.match(/(?:^|; )hubspotutk=([^;]+)/)||[])[1];
+ var ctx={pageUri:location.href,pageName:document.title};if(ck)ctx.hutk=ck;
+ fetch('https://api.hsforms.com/submissions/v3/integration/submit/45923844/68e143eb-746e-4068-9d1a-8125ec48d390',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:[{name:'email',value:r.email}],context:ctx})})
+ .then(function(x){if(x.ok)return ssRpc('ss_news_sent',{p_token:tok})}).catch(function(){}).then(function(){ssNewsBusy=false});
+}
