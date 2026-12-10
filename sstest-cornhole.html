@@ -12,7 +12,7 @@
 .win{color:#7be07b;font-weight:800}.hist{font-size:.85rem;color:var(--dim)}
 </style></head><body><div class="wrap">
 <h1>Cornhole</h1><p class="sub">Join the line, play to 21, keep your own score.</p>
-<div id="mine"></div>
+<div id="tn"></div><div id="mine"></div>
 <div class="card"><b>On the boards</b><div id="boards"><p class="sub">Loading…</p></div></div>
 <div class="card"><b>The line</b><div id="queue"><p class="sub">Loading…</p></div></div>
 <div class="card"><b>Cornhole wins today</b><div id="wins"></div></div>
@@ -20,17 +20,19 @@
 <p class="test">Test build. Scores here may be wiped any time. Please drink responsibly.</p></div>
 <script src="sstest.js"></script><script>
 var $=function(i){return document.getElementById(i)},ST=null,ME=null,H=null,busy=false,ENT={h:{a:0,b:0},o:{a:0,b:0}},lastSig='';
-var CM={here:'Could not check you in.',length:'Team names are 2 to 24 characters.',characters:'Letters, numbers, spaces and . - _ & only.',not_allowed:'That name is not allowed. Try another.',taken:'That team name is already in line.',already:'You are already in line.',full:'The line is full right now. Ask the bartender.',player_name:'That is a SHINYSIDE name. Sign in with it above, or pick a different team name.',wrong:'Name or code is wrong.',locked:'Too many wrong tries. Wait 15 minutes.',partner:'We could not find that partner name. Check the spelling, or leave it empty.',not_next:'Only the next two teams in line can start a game.',need_two:'Two teams must be in line to start.',board_busy:'That board is busy.',board:'No such board.',key:'This phone is not on that team.',not_live:'That game is over.',points:'Those points are not possible.',playing:'You are playing. Use End game instead.',too_late:'Too late to undo.',nothing:'Nothing to undo.',network:'Could not reach the server.'};
+var CM={need_saved:'Tournaments need a saved SHINYSIDE name. Pick one on the name page.',no_session:'Sign in with your SHINYSIDE name first.',closed:'Registration is closed.',full:'The tournament is full.',started:'The tournament already started.',locked:'Tournament games cannot be undone here. Ask the bartender.',here:'Could not check you in.',length:'Team names are 2 to 24 characters.',characters:'Letters, numbers, spaces and . - _ & only.',not_allowed:'That name is not allowed. Try another.',taken:'That team name is already in line.',already:'You are already in line.',full:'The line is full right now. Ask the bartender.',player_name:'That is a SHINYSIDE name. Sign in with it above, or pick a different team name.',wrong:'Name or code is wrong.',locked:'Too many wrong tries. Wait 15 minutes.',partner:'We could not find that partner name. Check the spelling, or leave it empty.',not_next:'Only the next two teams in line can start a game.',need_two:'Two teams must be in line to start.',board_busy:'That board is busy.',board:'No such board.',key:'This phone is not on that team.',not_live:'That game is over.',points:'Those points are not possible.',playing:'You are playing. Use End game instead.',too_late:'Too late to undo.',nothing:'Nothing to undo.',network:'Could not reach the server.'};
 function msg(r){return CM[r&&r.reason]||'Something went wrong. Try again.'}
+var TS=null,TT=null,tsig='';function ldT(){try{return JSON.parse(localStorage.getItem('ss_ch_tt')||'null')}catch(e){return null}}function svT(t){try{t?localStorage.setItem('ss_ch_tt',JSON.stringify(t)):localStorage.removeItem('ss_ch_tt')}catch(e){}}
 function ld(){try{return JSON.parse(localStorage.getItem('ss_ch_team')||'null')}catch(e){return null}}
 function sv(t){try{t?localStorage.setItem('ss_ch_team',JSON.stringify(t)):localStorage.removeItem('ss_ch_team')}catch(e){}}
-function myGame(){if(!ME||!ST)return null;for(var i=0;i<ST.boards.length;i++){var g=ST.boards[i].game;if(g&&(g.a_id===ME.id||g.b_id===ME.id))return {g:g,board:ST.boards[i].board}}return null}
+function myGame(e){e=e||ME;if(!e||!ST)return null;for(var i=0;i<ST.boards.length;i++){var g=ST.boards[i].game;if(g&&(g.a_id===e.id||g.b_id===e.id))return {g:g,board:ST.boards[i].board}}return null}
 function myPos(){if(!ME||!ST)return 0;for(var i=0;i<ST.queue.length;i++)if(ST.queue[i].id===ME.id)return ST.queue[i].pos;return 0}
 function freeBoards(){return ST.boards.filter(function(b){return!b.game}).map(function(b){return b.board})}
-function load(){ssRpc('ss_ch_state',{}).then(function(r){if(r&&r.boards){ST=r;ST.local=Date.now();draw()}});
+function load(){ssRpc('ss_t_state',{}).then(function(r){TS=r&&r.id?r:null;drawT()});
+ ssRpc('ss_ch_state',{}).then(function(r){if(r&&r.boards){ST=r;ST.local=Date.now();draw()}});
  ssRpc('ss_ch_leaderboard',{p_period:'day'}).then(function(d){var rows=ssRows(d);$('wins').innerHTML=rows.length?'<table>'+rows.slice(0,5).map(function(r){return '<tr><td>'+ssEsc(r.rank)+'</td><td>'+ssEsc(r.handle)+ssBadge(r.badge)+'</td><td style="text-align:right">'+ssEsc(r.value)+' win'+(r.value==1?'':'s')+'</td></tr>'}).join('')+'</table>':'<p class="sub">No wins yet today. Go get one.</p>'})}
 function draw(){
- ME=ld();
+ ME=ld();TT=ldT();if(TT&&!myGame(ME)&&myGame(TT))ME=TT;
  $('boards').innerHTML=ST.boards.map(function(b){var g=b.game;return '<div class="bd"><b>Board '+b.board+'</b> '+(g?'<div class="sc">'+ssEsc(g.a)+' '+g.as+' – '+g.bs+' '+ssEsc(g.b)+'</div>':'<div class="sub" style="margin:0">Open</div>')+'</div>'}).join('');
  $('queue').innerHTML=ST.queue.length?ST.queue.map(function(t){return '<div class="q'+(ME&&t.id===ME.id?' me':'')+'"><span>'+t.pos+'. <b>'+ssEsc(t.name)+'</b></span><span>'+(t.pos<=2?'up next':'')+'</span></div>'}).join(''):'<p class="sub">Nobody waiting. Be first.</p>';
  var mg=myGame(),pos=myPos(),sig=JSON.stringify([ME&&ME.id,!!mg,mg&&mg.g.id,mg&&mg.g.rounds,mg&&mg.g.ah,mg&&mg.g.bh,pos,ST.queue.filter(function(t){return ME&&t.id===ME.id}).map(function(t){return t.sk})]);
@@ -88,6 +90,38 @@ function doneUI(){var rc=(ST.recent||[]).filter(function(x){return x.a_id===ME.i
  h+='<button id="again" style="margin-top:12px">Back in line</button><button class="alt" id="undo2">Oops, undo the last round</button><div class="msg" id="dm"></div></div>';$('mine').innerHTML=h;
  $('again').onclick=function(){sv(null);lastSig='';load()};
  $('undo2').onclick=function(){if(!rc){$('dm').textContent='Ask the bartender to fix it.';return}ssRpc('ss_ch_undo',{p_game:rc.id,p_key:ME.key}).then(function(r){if(r&&r.ok){lastSig='';load()}else $('dm').textContent=(r&&r.reason==='too_late'?'Too late. Ask the bartender to fix it.':msg(r))})}}
+
+function drawT(){var sg=JSON.stringify([TS,TT&&TT.id,!!ssTok()]);if(sg===tsig)return;tsig=sg;
+ var keep={n:$('tnm')&&$('tnm').value,p:$('tpn')&&$('tpn').value};
+ if(!TS){$('tn').innerHTML='';return}
+ var t=TS,dbl=t.mode==='doubles',mine=null;
+ if(TT)mine=t.entries.filter(function(e){return e.id===TT.id})[0];
+ if(TT&&!mine){svT(null);TT=null}
+ var h='<div class="card" style="border-color:var(--blue)"><div class="yt" style="color:var(--blue);letter-spacing:.1em;font-weight:800;font-size:.75rem">TOURNAMENT · '+(dbl?'DOUBLES':'SINGLES')+' · '+(t.kind==='double'?'DOUBLE':'SINGLE')+' ELIMINATION</div><div style="font-size:1.3rem;font-weight:800">'+ssEsc(t.name)+'</div>'+(t.prize?'<div class="sub" style="margin:2px 0">Prize: '+ssEsc(t.prize)+'</div>':'');
+ var act=t.entries.filter(function(e){return!e.removed});
+ if(t.status==='open'){
+  h+='<p class="sub" style="margin:6px 0">Registration is open. '+act.length+' team'+(act.length==1?'':'s')+' in. No entry fee.</p>';
+  if(mine&&!mine.removed)h+='<p class="ok">You are in as <b>'+ssEsc(mine.name)+'</b>. Staff will start the bracket soon.</p><button class="alt" id="tw">Withdraw</button>';
+  else if(!ssTok())h+='<p class="sub">Tournaments need a saved SHINYSIDE name. <a href="sstest-play.html">Sign in or pick one on the name page</a>, then come back here.</p>';
+  else h+='<label>Team name (optional)</label><input id="tnm" maxlength="24" autocomplete="off">'+(dbl?'<label>Partner\'s SHINYSIDE name (saved name required)</label><input id="tpn" maxlength="20" autocomplete="off">':'')+'<button id="tr">Sign up</button>';
+  h+='<div class="msg" id="tm"></div>';
+ } else if(t.status==='live'||t.status==='done'){
+  if(t.status==='done')h+='<div class="win" style="font-size:1.3rem;margin:6px 0">🏆 Champion: '+ssEsc(t.champion||'')+'</div>';
+  if(mine){
+   var nx=t.matches.filter(function(m){return(m.a_id===mine.id||m.b_id===mine.id)&&m.st!=='done'})[0];
+   if(t.status==='live'&&mine.out)h+='<p class="sub">You are out. Thanks for playing, and stick around for the finals.</p>';
+   else if(nx&&nx.st==='ready')h+='<p class="ok">You are up next. Waiting for a board. Keep this page open.</p>';
+   else if(nx&&nx.st==='live')h+='<p class="ok">Your match is on Board '+nx.board+'.</p>';
+   else if(nx&&t.status==='live')h+='<p class="sub">Waiting on earlier matches. Keep this page open.</p>';
+  }
+  var rl=function(m){var aw=m.w&&m.w===m.a_id,bw=m.w&&m.w===m.b_id;return '<div class="q"><span>'+(m.a?(aw?'<b>':'')+ssEsc(m.a)+(aw?'</b>':''):'<span class="sub">'+(m.a_ok?'bye':'TBD')+'</span>')+' vs '+(m.b?(bw?'<b>':'')+ssEsc(m.b)+(bw?'</b>':''):'<span class="sub">'+(m.b_ok?'bye':'TBD')+'</span>')+'</span><span class="sub">'+(m.st==='live'?'Board '+m.board+' '+(m.sa||0)+'-'+(m.sb||0):m.st==='done'?'final':m.st==='ready'?'up next':'')+'</span></div>'};
+  var grp={};t.matches.filter(function(m){return(m.a||m.b)&&!(m.st==='done'&&(!m.a||!m.b))}).forEach(function(m){var k=(m.br==='W'?'Winners':m.br==='L'?'Losers':'Final')+' round '+m.rnd;(grp[k]=grp[k]||[]).push(m)});
+  h+='<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--blue)">See the bracket</summary>'+Object.keys(grp).map(function(k){return '<div class="sub" style="margin:10px 0 0">'+ssEsc(k)+'</div>'+grp[k].map(rl).join('')}).join('')+'</details>';
+ }
+ h+='</div>';$('tn').innerHTML=h;
+ if($('tnm')&&keep.n)$('tnm').value=keep.n;if($('tpn')&&keep.p)$('tpn').value=keep.p;
+ if($('tr'))$('tr').onclick=function(){$('tr').disabled=true;ssRpc('ss_t_register',{p_token:ssTok(),p_tourney:t.id,p_name:$('tnm').value.trim()||null,p_partner:$('tpn')?$('tpn').value.trim():null}).then(function(r){if(r&&r.ok){svT({id:r.team,key:r.key,tid:t.id,name:r.name});tsig='';load()}else{$('tr').disabled=false;$('tm').textContent=msg(r)}})};
+ if($('tw'))$('tw').onclick=function(){if(confirm('Withdraw from the tournament?'))ssRpc('ss_t_withdraw',{p_team:TT.id,p_key:TT.key}).then(function(){svT(null);TT=null;tsig='';load()})}}
 var tc=0;function tick(){if(document.hidden)return;if(++tc%3===0)ssRpc('ss_ch_tick',{});load()}
 load();setInterval(tick,4000);document.addEventListener('visibilitychange',tick);
 </script></body></html>
