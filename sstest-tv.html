@@ -146,22 +146,26 @@ function mkTap(el,sm){
   hl:function(){var e=l.children;for(var k=0;k<e.length;k++)e[k].classList.toggle('on',k===i%e.length);i++}};
  o.draw();return o}
 var chs=[],CH=null,CHW=[],CHJ='';
-var seenG=null,stg2={};
+var seenG=null,stg2={},champSeen={};
 function loadCh(){ssRpc('ss_ch_state',{}).then(function(r){if(r&&r.boards){
  var cur={};r.boards.forEach(function(b){if(b.game)cur[b.game.id]=1});
- if(seenG){r.boards.forEach(function(b){var g=b.game;if(g&&!seenG[g.id]&&r.now-g.t<120)queue.push({call:1,board:b.board,a:g.a,b:g.b})});runFlash()}
+ if(seenG){r.boards.forEach(function(b){var g=b.game;if(g&&!seenG[g.id]&&r.now-g.t<120)queue.push({call:1,tm:g.tm,board:b.board,a:g.a,b:g.b})});runFlash()}
  r.boards.forEach(function(b){var g=b.game;if(!g||g.rounds>0||(g.ah&&g.bh))return;var el=r.now-g.t,ab=[];if(!g.ah)ab.push(g.a);if(!g.bh)ab.push(g.b);
-  [[90,1],[180,2]].forEach(function(x){var k=g.id+':'+x[1];if(el>=x[0]&&el<240&&!stg2[k]){stg2[k]=1;queue.push({call:1,stage:x[1],board:b.board,absent:ab,left:240-el})}})});runFlash();
+  [[90,1],[180,2]].forEach(function(x){var k=g.id+':'+x[1];if(el>=x[0]&&el<240&&!stg2[k]){stg2[k]=1;queue.push({call:1,tm:g.tm,stage:x[1],board:b.board,absent:ab,left:240-el})}})});runFlash();
+ var tn=r.tourney;if(tn&&tn.status==='done'&&tn.champion&&!champSeen[tn.id]){champSeen[tn.id]=1;if(seenG){queue.push({champ:tn.champion,tn:tn.name});runFlash()}}
  seenG=cur;
- var j=JSON.stringify(r.boards)+JSON.stringify(r.queue)+JSON.stringify(r.recent);if(j===CHJ)return;CHJ=j;CH=r;chs.forEach(function(c){c.draw()})}}).catch(function(){})}
+ var j=JSON.stringify(r.boards)+JSON.stringify(r.queue)+JSON.stringify(r.recent)+JSON.stringify(r.tourney);if(j===CHJ)return;CHJ=j;CH=r;chs.forEach(function(c){c.draw()})}}).catch(function(){})}
 function loadChW(){if(!chs.length)return;ssRpc('ss_ch_leaderboard',{p_period:'day'}).then(function(d){var j=JSON.stringify(ssRows(d));if(j===JSON.stringify(CHW))return;CHW=ssRows(d);chs.forEach(function(c){c.draw()})}).catch(function(){})}
 function mkCornhole(el,sm){
  el.innerHTML='<div class="ch"><div class="kk">CORNHOLE</div><div class="bds"></div><div class="up"></div></div>';
  var bds=el.querySelector('.bds'),up=el.querySelector('.up');
  var o={draw:function(){if(!CH){bds.innerHTML='<div class="op">Loading…</div>';return}
   var bs=CH.boards.slice(0,sm?2:4);
-  bds.innerHTML=bs.map(function(b){var g=b.game;return g?'<div class="bd"><div class="bn">BOARD '+b.board+'</div><div class="t">'+ssEsc(g.a)+'</div><div class="s">'+g.as+' – '+g.bs+'</div><div class="t r">'+ssEsc(g.b)+'</div></div>':'<div class="bd"><div class="bn">BOARD '+b.board+'</div><div class="op">Open. Scan to join the line and play.</div></div>'}).join('');
-  var q=CH.queue.slice(0,sm?2:4),h='';
+  bds.innerHTML=bs.map(function(b){var g=b.game;return g?'<div class="bd"><div class="bn">BOARD '+b.board+(g.tm?' · TOURNAMENT':'')+'</div><div class="t">'+ssEsc(g.a)+'</div><div class="s">'+g.as+' – '+g.bs+'</div><div class="t r">'+ssEsc(g.b)+'</div></div>':'<div class="bd"><div class="bn">BOARD '+b.board+'</div><div class="op">'+(b.res?'Reserved for the tournament.':'Open. Scan to join the line and play.')+'</div></div>'}).join('');
+  var q=CH.queue.slice(0,sm?2:4),h='',tn=CH.tourney;
+  if(tn&&tn.status==='open')h+='<b>Tournament sign-up:</b> '+ssEsc(tn.name)+' · '+tn.entries+' in'+(tn.prize?' · Prize: '+ssEsc(tn.prize):'')+'<br>';
+  else if(tn&&tn.status==='live'){h+='<b>'+ssEsc(tn.name)+':</b> '+(tn.next.length?'next '+tn.next.map(function(m){return ssEsc(m.a||'?')+' vs '+ssEsc(m.b||'?')}).join(' · '):'in progress')+'<br>'}
+  else if(tn&&tn.status==='done'&&tn.champion)h+='<b>🏆 '+ssEsc(tn.name)+' champion:</b> '+ssEsc(tn.champion)+'<br>';
   if(q.length)h+='<b>Up next:</b> '+q.map(function(t){return ssEsc(t.name)}).join(' · ')+(CH.queue.length>q.length?' +'+(CH.queue.length-q.length)+' more':'');
   else h+='Nobody in line. Grab a bag.';
   if(!sm&&CHW.length)h+='<br><b>Wins today:</b> '+CHW.slice(0,3).map(function(r){return ssEsc(r.handle)+' '+ssEsc(r.value)}).join(' · ');
@@ -224,10 +228,11 @@ function inQuiet(){var q=OPTS.quiet;if(!q||!q.on)return false;var n=new Date(),m
  var f=q.from.split(':'),t=q.to.split(':'),a=+f[0]*60+ +f[1],b=+t[0]*60+ +t[1];return a<=b?(m>=a&&m<b):(m>=a||m<b)}
 function runFlash(){if(flashing||!queue.length)return;if(inQuiet()){queue=[];return}
  flashing=true;var a=queue.shift(),f=$('flash');
- if(a.call&&a.stage)f.innerHTML='<div><div class="fk" style="color:#ffb347">'+(a.stage===2?'LAST CHANCE':'STILL WAITING')+' · BOARD '+a.board+'</div><div class="fn" style="font-size:calc(7*var(--u))">'+a.absent.map(ssEsc).join('<br>')+'</div><div class="fs">'+(a.stage===2?'Check in on your phone now or lose your turn.':'Open the Cornhole page and tap I am here.')+'</div></div>';
- else if(a.call)f.innerHTML='<div><div class="fk">CORNHOLE · BOARD '+a.board+'</div><div class="fn" style="font-size:calc(6*var(--u))">'+ssEsc(a.a)+'<br>vs<br>'+ssEsc(a.b)+'</div><div class="fs">You are up. Head to Board '+a.board+'.</div></div>';
+ if(a.champ)f.innerHTML='<div><div class="fk">TOURNAMENT CHAMPION</div><div class="fn" style="font-size:calc(8*var(--u))">🏆 '+ssEsc(a.champ)+'</div><div class="fs">'+ssEsc(a.tn)+'. Congratulations!</div></div>';
+ else if(a.call&&a.stage)f.innerHTML='<div><div class="fk" style="color:#ffb347">'+(a.stage===2?'LAST CHANCE':'STILL WAITING')+(a.tm?' · TOURNAMENT':'')+' · BOARD '+a.board+'</div><div class="fn" style="font-size:calc(7*var(--u))">'+a.absent.map(ssEsc).join('<br>')+'</div><div class="fs">'+(a.stage===2?'Check in on your phone now or lose your turn.':'Open the Cornhole page and tap I am here.')+'</div></div>';
+ else if(a.call)f.innerHTML='<div><div class="fk">'+(a.tm?'TOURNAMENT':'CORNHOLE')+' · BOARD '+a.board+'</div><div class="fn" style="font-size:calc(6*var(--u))">'+ssEsc(a.a)+'<br>vs<br>'+ssEsc(a.b)+'</div><div class="fs">You are up. Head to Board '+a.board+'.</div></div>';
  else f.innerHTML='<div><div class="fk">WELCOME IN</div><div class="fn">'+ssEsc(a.h)+ssBadge(a.b)+'</div><div class="fs">'+LINES[Math.floor(Math.random()*LINES.length)]+'</div></div>';
- f.style.display='flex';setTimeout(function(){f.style.display='none';flashing=false;setTimeout(runFlash,400)},a.stage===2?9000:6500)}
+ f.style.display='flex';setTimeout(function(){f.style.display='none';flashing=false;setTimeout(runFlash,400)},a.champ?12000:a.stage===2?9000:6500)}
 function setOffline(v){if(v===OFFLINE)return;OFFLINE=v;build();drawHere();if(!v){refreshBoards();loadCfg();loadMenu()}}
 function pulse(){ssRpc('ss_tv_pulse',{p_since:lastNow}).then(function(r){
  if(r&&r.reason==='network'){fails++;if(fails>=3)setOffline(true);return}
