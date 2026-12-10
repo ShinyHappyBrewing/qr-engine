@@ -11,16 +11,22 @@
 </div>
 <div id="app" hidden>
  <p class="sub">Signed in as <span id="who"></span> · <a href="#" id="out">sign out</a></p>
- <div class="nav" id="tabs"><button type="button" data-t="home" class="on">Home</button><button type="button" data-t="tv" data-adm hidden>TV</button><button type="button" data-t="people" data-adm hidden>People</button><button type="button" data-t="scores" data-adm hidden>Scores</button><span class="sep"></span><a href="admin.html" target="_blank" rel="noopener">Chat admin</a><a href="guestbook.html" target="_blank" rel="noopener">Chat room</a><a href="events-guestbook.html" target="_blank" rel="noopener">Event guestbook</a><a href="sstest-leaderboard.html" target="_blank" rel="noopener">Leaderboard</a></div>
+ <div class="nav" id="tabs"><button type="button" data-t="home" class="on">Home</button><button type="button" data-t="cornhole">Cornhole</button><button type="button" data-t="tv" data-adm hidden>TV</button><button type="button" data-t="people" data-adm hidden>People</button><button type="button" data-t="scores" data-adm hidden>Scores</button><span class="sep"></span><a href="admin.html" target="_blank" rel="noopener">Chat admin</a><a href="guestbook.html" target="_blank" rel="noopener">Chat room</a><a href="events-guestbook.html" target="_blank" rel="noopener">Event guestbook</a><a href="sstest-leaderboard.html" target="_blank" rel="noopener">Leaderboard</a><a href="sstest-cornhole.html" target="_blank" rel="noopener">Cornhole page</a></div>
  <div class="panel" id="p-home">
  <div class="card"><h2>ID checks waiting</h2><p class="sub">First check-in only. Check the ID before you tap.</p><div id="idq"></div></div>
  <div class="card"><h2>Rewards to hand out</h2><p class="sub">The member shows you their phone. Hand over the reward, then tap Given. No purchase yet? Leave it waiting.</p><div id="rwq"></div></div>
- <div class="card"><h2>On Tap list</h2><p class="sub">What shows in the On Tap box on the TV. Change a line, add one or remove one, then tap Save. The TV picks it up within 5 minutes.</p>
+ <div class="card"><h2>On Tap list</h2><p class="sub">What shows in the On Tap box on the TV. Change a line, add one or remove one, then tap Save. The TV picks it up within a minute.</p>
   <div id="tvm"></div>
   <button class="btn alt" id="tvadd" style="margin-top:10px">Add a line</button> <button class="btn" id="tvsave" style="margin-top:10px">Save to TV</button></div>
  </div>
+ <div class="panel" id="p-cornhole" hidden>
+ <div class="card"><h2>Cornhole boards</h2><p class="sub">Players score their own games from their phones. You can fix or end anything here. Updates every few seconds.</p><div id="chb"></div></div>
+ <div class="card"><h2>The line</h2><p class="sub">First in line plays first. Players join from the Cornhole page. You can add a team too.</p><div id="chq"></div>
+  <label for="chn">Add a team</label><input id="chn" maxlength="24" placeholder="Team name"><button class="btn" id="cha">Add to the line</button></div>
+ <div class="card" data-adm hidden><h2>How many boards?</h2><select id="chbn"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select> <button class="btn" id="chbs">Save</button></div>
+ </div>
  <div class="panel" id="p-tv" hidden>
- <div class="card"><h2>TV extras</h2><p class="sub">Applies to every TV. Changes show up within 5 minutes. Closing times use the TV's clock, so set the TV to Eastern time.</p>
+ <div class="card"><h2>TV extras</h2><p class="sub">Applies to every TV. Changes show up within a minute. Closing times use the TV's clock, so set the TV to Eastern time.</p>
   <label class="cb"><input type="checkbox" id="xf">Show a welcome flash with the name when someone checks in</label><br>
   <label class="cb" style="margin-top:8px"><input type="checkbox" id="xh">Show "checked in today" count, once it reaches</label> <input id="xhm" inputmode="numeric" maxlength="2" style="width:4em;display:inline-block;margin:0"> <span class="meta">people (counts anyone who has checked in today, not who is still here)</span>
   <h3 style="margin:16px 0 4px;font-size:1rem;color:#fff">Closing soon line</h3>
@@ -30,7 +36,7 @@
   <h3 style="margin:16px 0 4px;font-size:1rem;color:#fff">Quiet hours</h3>
   <label class="cb"><input type="checkbox" id="xq">Turn the TV nearly dark between</label> <input type="time" id="xqf" style="width:10.5em;display:inline-block;margin:0"> <span class="meta">and</span> <input type="time" id="xqt" style="width:10.5em;display:inline-block;margin:0">
   <p><button class="btn" id="xsave" style="margin-top:10px">Save TV extras</button></p></div>
- <div class="card"><h2>TV screens</h2><p class="sub">Each TV has a big section and a small section. Pick what each one shows. Screen number comes from the TV address (?screen=1 to 4). Changes show up on the TV within 5 minutes.</p>
+ <div class="card"><h2>TV screens</h2><p class="sub">Each TV has a big section and a small section. Pick what each one shows. Screen number comes from the TV address (?screen=1 to 4). Changes show up on the TV within a minute.</p>
   <div id="scm"></div><button class="btn" id="scsave" style="margin-top:6px">Save screens</button></div>
  <div class="card"><h2>TV highlights</h2><p class="sub">Messages and Time to SHINE fundraisers for any screen section set to Highlights. They rotate. Leave all days unticked for every day, and leave dates empty for no end.</p>
   <div id="hlm"></div><button class="btn alt" id="hladd" style="margin-top:6px">Add a highlight</button> <button class="btn" id="hlsave" style="margin-top:6px">Save highlights</button></div>
@@ -81,7 +87,7 @@ $('go').onclick=function(){$('lm').textContent='';
  .catch(function(){$('lm').textContent='Could not reach the server.'})};
 $('out').onclick=function(e){e.preventDefault();out()};
 var ROLE='';
-function showTab(k){document.querySelectorAll('.panel').forEach(function(p){p.hidden=p.id!=='p-'+k});document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===k)});try{history.replaceState(null,'','#'+k)}catch(e){}if(k==='home'){loadQueue();loadRw()}}
+function showTab(k){document.querySelectorAll('.panel').forEach(function(p){p.hidden=p.id!=='p-'+k});document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===k)});try{history.replaceState(null,'','#'+k)}catch(e){}if(k==='home'){loadQueue();loadRw()}if(k==='cornhole')chLoad()}
 $('tabs').onclick=function(e){var b=e.target.closest('button[data-t]');if(b)showTab(b.dataset.t)};
 function start(email){call('admin_me',{}).then(function(me){
  if(!me||!me.role){showLogin('That account is not set up as Shinyside staff.');return}
@@ -89,7 +95,7 @@ function start(email){call('admin_me',{}).then(function(me){
  $('login').hidden=true;$('app').hidden=false;$('who').textContent=(me.name||email||'staff')+' ('+ROLE+')';
  document.querySelectorAll('[data-adm]').forEach(function(e){e.hidden=!adm});
  var g=$('game');if(g.options.length<2)Object.keys(SS_GAMES).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=SS_GAMES[k];g.appendChild(o)});
- var h=(location.hash||'').slice(1);showTab(adm&&['home','tv','people','scores'].indexOf(h)>=0?h:'home');
+ var h=(location.hash||'').slice(1);showTab(h==='cornhole'||(adm&&['home','tv','people','scores'].indexOf(h)>=0)?h:'home');
  loadQueue();loadRw();tvLoad();
  if(adm){search();loadScores();loadF();tvCfgLoad()}}).catch(function(){})}
 function drawPlayers(list){var el=$('players');
@@ -146,16 +152,16 @@ function tvLoad(){if(!JWT||$('app').hidden)return;call('ss_tv_menu',{}).then(fun
 $('tvm').oninput=function(e){var f=e.target.dataset.f;if(!f)return;TVM[parseInt(e.target.dataset.i)][f]=e.target.value};
 $('tvm').onclick=function(e){var b=e.target.closest('button[data-rm]');if(!b)return;TVM.splice(parseInt(b.dataset.rm),1);tvDraw()};
 $('tvadd').onclick=function(){if(TVM.length>=8){say('Eight lines is the most that fits on the TV.');return}TVM.push({e:'',n:'',d:''});tvDraw()};
-$('tvsave').onclick=function(){call('ss_staff_tv_menu_set',{p_items:TVM}).then(function(r){if(r&&r.ok){TVM=r.items;tvDraw();say('Saved. The TV will show it within 5 minutes.')}else say('Could not save that.')}).catch(function(){})};
+$('tvsave').onclick=function(){call('ss_staff_tv_menu_set',{p_items:TVM}).then(function(r){if(r&&r.ok){TVM=r.items;tvDraw();say('Saved. The TV will show it within a minute.')}else say('Could not save that.')}).catch(function(){})};
 
 var SCR={},SLD=[],DAYN=['Su','Mo','Tu','We','Th','Fr','Sa'];
-var SCO='<option value="board">Leaderboard</option><option value="tap">On Tap list</option><option value="highlight">Highlights</option><option value="founders">Founding Circle names</option>';
+var SCO='<option value="board">Leaderboard</option><option value="tap">On Tap list</option><option value="highlight">Highlights</option><option value="founders">Founding Circle names</option><option value="cornhole">Cornhole boards and line</option>';
 function scDraw(){$('scm').innerHTML=['1','2','3','4'].map(function(k){var c=SCR[k]||{big:'board',small:'tap',qr:true};
  return '<div class="scr4"><b>Screen '+k+'</b><div><label style="margin:0">Big</label><select data-s="'+k+'" data-f="big">'+SCO+'</select></div><div><label style="margin:0">Small</label><select data-s="'+k+'" data-f="small">'+SCO+'</select></div><label class="cb"><input type="checkbox" data-s="'+k+'" data-f="qr"'+(c.qr!==false?' checked':'')+'>QR</label></div>'}).join('');
  ['1','2','3','4'].forEach(function(k){var c=SCR[k]||{big:'board',small:'tap'};$('scm').querySelector('select[data-s="'+k+'"][data-f="big"]').value=c.big;$('scm').querySelector('select[data-s="'+k+'"][data-f="small"]').value=c.small})}
 $('scm').onchange=function(e){var k=e.target.dataset.s,f=e.target.dataset.f;if(!k)return;SCR[k]=SCR[k]||{big:'board',small:'tap',qr:true};SCR[k][f]=f==='qr'?e.target.checked:e.target.value};
 $('scsave').onclick=function(){var o={};['1','2','3','4'].forEach(function(k){var c=SCR[k]||{};o[k]={big:c.big||'board',small:c.small||'tap',qr:c.qr!==false}});
- call('ss_staff_tv_screens_set',{p_screens:o}).then(function(r){if(r&&r.ok){SCR=r.screens;scDraw();say('Screens saved. The TVs pick it up within 5 minutes.')}else say('Could not save the screens.')}).catch(function(){})};
+ call('ss_staff_tv_screens_set',{p_screens:o}).then(function(r){if(r&&r.ok){SCR=r.screens;scDraw();say('Screens saved. The TVs pick it up within a minute.')}else say('Could not save the screens.')}).catch(function(){})};
 function sdDraw(){$('hlm').innerHTML=SLD.length?SLD.map(function(s,i){var f=s.kind==='fund';
  return '<div class="sl"><div class="row" style="border:0;padding:0"><label class="cb"><input type="checkbox" data-i="'+i+'" data-f="on"'+(s.on!==false?' checked':'')+'>On</label><select data-i="'+i+'" data-f="kind" style="margin:0;width:auto"><option value="text"'+(f?'':' selected')+'>Message</option><option value="fund"'+(f?' selected':'')+'>Time to SHINE fundraiser</option></select><button class="btn danger" data-rm="'+i+'">Remove</button></div>'
  +'<input data-i="'+i+'" data-f="title" maxlength="50" placeholder="Title" value="'+ssEsc(s.title||'')+'"><textarea data-i="'+i+'" data-f="body" rows="2" maxlength="400" placeholder="Text (optional)">'+ssEsc(s.body||'')+'</textarea>'
@@ -168,7 +174,7 @@ $('hlm').onchange=function(e){var i=e.target.dataset.i;if(i==null)return;var s=S
  if(e.target.dataset.f==='on')s.on=e.target.checked;else if(e.target.dataset.f==='kind'){s.kind=e.target.value;sdDraw()}};
 $('hlm').onclick=function(e){var b=e.target.closest('button[data-rm]');if(!b)return;SLD.splice(+b.dataset.rm,1);sdDraw()};
 $('hladd').onclick=function(){if(SLD.length>=24){say('That is the most highlights allowed.');return}SLD.push({kind:'text',on:true,title:'',body:'',days:[]});sdDraw()};
-$('hlsave').onclick=function(){call('ss_staff_tv_slides_set',{p_slides:SLD}).then(function(r){if(r&&r.ok){SLD=r.slides;sdDraw();say('Highlights saved. The TVs pick them up within 5 minutes.')}else say('Could not save the highlights.')}).catch(function(){})};
+$('hlsave').onclick=function(){call('ss_staff_tv_slides_set',{p_slides:SLD}).then(function(r){if(r&&r.ok){SLD=r.slides;sdDraw();say('Highlights saved. The TVs pick them up within a minute.')}else say('Could not save the highlights.')}).catch(function(){})};
 
 var XD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function xDraw(o){o=o||{};var h=o.here||{on:true,min:3},c=o.closing||{on:false,lead:30,text:'',times:[]},q=o.quiet||{on:false,from:'02:00',to:'10:00'};
@@ -177,9 +183,33 @@ function xDraw(o){o=o||{};var h=o.here||{on:true,min:3},c=o.closing||{on:false,l
  $('xtm').innerHTML=XD.map(function(d,i){return '<div><label>'+d+'</label><input type="time" data-xt="'+i+'" value="'+ssEsc((c.times||[])[i]||'')+'"></div>'}).join('');
  $('xq').checked=!!q.on;$('xqf').value=q.from||'02:00';$('xqt').value=q.to||'10:00'}
 $('xsave').onclick=function(){var ts=[];document.querySelectorAll('#xtm input').forEach(function(i){ts[+i.dataset.xt]=i.value||''});
- call('ss_staff_tv_opts_set',{p_opts:{flash:$('xf').checked,here:{on:$('xh').checked,min:parseInt($('xhm').value)||0},closing:{on:$('xc').checked,lead:parseInt($('xcl').value)||30,text:$('xct').value,times:ts},quiet:{on:$('xq').checked,from:$('xqf').value||'02:00',to:$('xqt').value||'10:00'}}}).then(function(r){if(r&&r.ok){xDraw(r.opts);say('TV extras saved. The TVs pick it up within 5 minutes.')}else say('Could not save the TV extras.')}).catch(function(){})};
+ call('ss_staff_tv_opts_set',{p_opts:{flash:$('xf').checked,here:{on:$('xh').checked,min:parseInt($('xhm').value)||0},closing:{on:$('xc').checked,lead:parseInt($('xcl').value)||30,text:$('xct').value,times:ts},quiet:{on:$('xq').checked,from:$('xqf').value||'02:00',to:$('xqt').value||'10:00'}}}).then(function(r){if(r&&r.ok){xDraw(r.opts);say('TV extras saved. The TVs pick it up within a minute.')}else say('Could not save the TV extras.')}).catch(function(){})};
 function tvCfgLoad(){if(!JWT||$('app').hidden)return;call('ss_tv_config',{}).then(function(r){if(r&&r.screens){SCR=r.screens;SLD=r.slides||[];scDraw();sdDraw();xDraw(r.opts)}}).catch(function(){})}
 function initAuth(){fresh().then(function(tk){if(tk){JWT=tk;var s=rdS();start(s&&s.user&&s.user.email)}})}
 setInterval(loadQueue,8000);setInterval(loadRw,8000);
 initAuth();
+
+/* ---------- cornhole ---------- */
+var CHS=null,CHM={length:'Team names are 2 to 24 characters.',characters:'Letters, numbers, spaces and . - _ & only.',not_allowed:'That name is not allowed.',taken:'That team is already in line.',full:'The line is full.',need_two:'Two teams must be in line.',board_busy:'That board is busy.',points:'Those points are not possible.',too_late:'Too late to undo.',nothing:'Nothing to undo.',not_live:'That game is over.',not_staff:'Not allowed.'};
+function chm(r){return CHM[r&&r.reason]||'Could not do that.'}
+function chLoad(){ssRpc('ss_ch_state',{}).then(function(r){if(r&&r.boards){CHS=r;chDraw()}})}
+function chDraw(){var act=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#chb');
+ $('chbn').value=String(CHS.boards_n);
+ if(!act)$('chb').innerHTML=CHS.boards.map(function(b){var g=b.game;if(!g)return '<div class="row"><div><b>Board '+b.board+'</b> <span class="meta">open</span></div><div><button class="btn" data-chs="'+b.board+'">Start next two teams</button></div></div>';
+  return '<div class="row"><div><b>Board '+b.board+'</b><div>'+ssEsc(g.a)+' <b>'+g.as+'</b> – <b>'+g.bs+'</b> '+ssEsc(g.b)+'</div><div class="meta">Round '+(g.rounds+1)+'. Add a round (points each team scored this round):</div>'
+  +'<input data-chpa="'+ssEsc(g.id)+'" inputmode="numeric" maxlength="2" placeholder="'+ssEsc(g.a.slice(0,8))+'" style="width:5.5em;display:inline-block;margin:0 4px 0 0"><input data-chpb="'+ssEsc(g.id)+'" inputmode="numeric" maxlength="2" placeholder="'+ssEsc(g.b.slice(0,8))+'" style="width:5.5em;display:inline-block;margin:0 4px 0 0"><button class="btn" data-chr="'+ssEsc(g.id)+'">Add round</button></div>'
+  +'<div><button class="btn alt" data-chu="'+ssEsc(g.id)+'">Undo round</button> <button class="btn alt" data-chv="'+ssEsc(g.id)+'">End game</button></div></div>'}).join('')+
+  ((CHS.recent&&CHS.recent.length)?'<p class="meta" style="margin-top:10px">Just finished: '+CHS.recent.map(function(x){return ssEsc(x.a)+' '+x['as']+'–'+x.bs+' '+ssEsc(x.b)+' <button class="btn alt" data-chu="'+ssEsc(x.id)+'">Undo last round</button>'}).slice(0,1).join('')+'</p>':'');
+ $('chq').innerHTML=CHS.queue.length?CHS.queue.map(function(t){return '<div class="row"><div>'+t.pos+'. <b>'+ssEsc(t.name)+'</b></div><div>'+(t.pos>1?'<button class="btn alt" data-chb="'+ssEsc(t.id)+'">Move to front</button> ':'')+'<button class="btn alt" data-chx="'+ssEsc(t.id)+'">Remove</button></div></div>'}).join(''):'<p class="sub">Nobody in line.</p>'}
+function chDo(fn,a,ok){call(fn,a).then(function(r){say(r&&r.ok?ok:chm(r));chLoad()}).catch(function(){})}
+$('p-cornhole').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+ if(b.dataset.chs)chDo('ss_staff_ch_start',{p_board:+b.dataset.chs},'Game started.');
+ else if(b.dataset.chr){var id=b.dataset.chr,pa=document.querySelector('[data-chpa="'+id+'"]').value,pb=document.querySelector('[data-chpb="'+id+'"]').value;chDo('ss_staff_ch_round',{p_game:id,p_a:parseInt(pa)||0,p_b:parseInt(pb)||0},'Round added.')}
+ else if(b.dataset.chu)chDo('ss_staff_ch_undo',{p_game:b.dataset.chu},'Last round undone.');
+ else if(b.dataset.chv){if(confirm('End this game with no winner?'))chDo('ss_staff_ch_void',{p_game:b.dataset.chv},'Game ended.')}
+ else if(b.dataset.chb)chDo('ss_staff_ch_bump',{p_team:b.dataset.chb},'Moved to the front.');
+ else if(b.dataset.chx){if(confirm('Remove this team from the line?'))chDo('ss_staff_ch_remove',{p_team:b.dataset.chx},'Removed.')}
+ else if(b.id==='cha'){chDo('ss_staff_ch_add',{p_name:$('chn').value.trim()},'Added.');$('chn').value=''}
+ else if(b.id==='chbs')chDo('ss_staff_ch_boards_set',{p_n:+$('chbn').value},'Saved.')});
+setInterval(function(){if(!document.hidden&&!$('app').hidden&&!$('p-cornhole').hidden)chLoad()},5000);
 </script></body></html>
