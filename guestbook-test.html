@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>TEST - Shiny Happy Guestbook</title>
+  <title>Shiny Happy Guestbook</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
 
   <style>
     :root {
@@ -281,7 +282,7 @@
 
     <div class="staff-panel" id="staff-panel" hidden>
       <div id="staff-login">
-        <div style="margin-bottom:6px">Staff sign-in (admins can post under reserved and brand names).</div>
+        <div style="margin-bottom:6px">Staff sign-in (post under your staff name; only the admin can post as the brand).</div>
         <input id="staff-email" type="email" placeholder="Email" autocomplete="username" style="width:100%;margin-bottom:6px" />
         <input id="staff-pass" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;margin-bottom:6px" />
         <div class="row"><button id="staff-go" type="button">Sign in</button><button class="ghost" id="staff-cancel" type="button">Cancel</button></div>
@@ -293,6 +294,13 @@
           <button class="ghost" id="staff-out" type="button">Sign out</button>
         </div>
       </div>
+    </div>
+
+    <div class="staff-panel" id="tv-panel" hidden>
+      <div style="margin-bottom:6px">The Taproom and Beer Garden are for guests in the taproom. Type the code on the TV, or scan the QR code on it, then tap Send again.</div>
+      <input id="tv-code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" placeholder="Code from the TV" style="width:100%;margin-bottom:6px" />
+      <div class="row"><button id="tv-go" type="button">Verify</button><button class="ghost" id="tv-scan" type="button">Scan the TV</button></div>
+      <div id="tv-msg" style="margin-top:6px;font-size:13px"></div>
     </div>
 
     <div class="input-row">
@@ -662,7 +670,7 @@
       chatEl.replaceChildren();
 
       const { data, error } = await supabase.from("guestbook_messages")
-        .select("*")
+        .select("id, room, username, content, created_at, is_deleted")
         .eq("room", currentRoom)
         .eq("is_deleted", false)
         .gte("created_at", get24hCutoffISO())
@@ -872,6 +880,73 @@
       }
     }
 
+    // ---------- On-premises pass (only matters when the opening switch is on) ----------
+    let chatPass = null;
+    try { chatPass = sessionStorage.getItem("shinyside_chat_pass") || null; } catch (e) {}
+    function setChatPass(v) { chatPass = v; try { v ? sessionStorage.setItem("shinyside_chat_pass", v) : sessionStorage.removeItem("shinyside_chat_pass"); } catch (e) {} }
+    const tvPanel = document.getElementById("tv-panel");
+    const tvCodeEl = document.getElementById("tv-code");
+    const tvMsgEl = document.getElementById("tv-msg");
+    let tvScanStop = null;
+    function showTvPanel() { tvPanel.hidden = false; tvMsgEl.textContent = ""; }
+    function tvCodeFrom(t) {
+      try { const u = new URL(t, location.href), c = u.searchParams.get("c"); if (c && /^[a-z0-9]{3,10}$/i.test(c)) return c.toLowerCase(); } catch (e) {}
+      return /^[a-z0-9]{3,10}$/i.test(t) ? t.toLowerCase() : null;
+    }
+    async function verifyTv() {
+      const code = tvCodeEl.value.trim().toLowerCase();
+      if (!code) { tvMsgEl.textContent = "Type the code from the TV first."; return; }
+      tvMsgEl.textContent = "Checking…";
+      try {
+        const { data, error } = await supabase.rpc("chat_onsite_pass", { p_tv: code });
+        if (error) throw error;
+        if (data && data.ok) {
+          setChatPass(data.pass); tvPanel.hidden = true; tvCodeEl.value = "";
+          showToast("You're in. Tap Send again.", 4000);
+        } else { tvMsgEl.textContent = "That code didn't match. The TV code changes every minute, so try the current one."; }
+      } catch (e) { tvMsgEl.textContent = "Could not check the code. Please try again."; }
+    }
+    function loadQr(cb) {
+      if (window.jsQR) return cb();
+      const s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js";
+      s.onload = cb;
+      s.onerror = () => { const t = document.createElement("script"); t.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"; t.onload = cb; t.onerror = cb; document.head.appendChild(t); };
+      document.head.appendChild(s);
+    }
+    function scanTv() {
+      if (tvScanStop) { tvScanStop(); return; }
+      loadQr(() => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.jsQR) { tvMsgEl.textContent = "Camera scanning is not available here. Type the code from the TV."; return; }
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }).then(stream => {
+          let on = true;
+          const box = document.createElement("div");
+          box.innerHTML = '<video playsinline muted style="width:100%;border-radius:8px;background:#000;margin-top:6px"></video>';
+          tvMsgEl.parentNode.insertBefore(box, tvMsgEl);
+          const v = box.firstChild; v.srcObject = stream; v.play();
+          const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+          tvScanStop = () => { on = false; stream.getTracks().forEach(x => x.stop()); box.remove(); tvScanStop = null; };
+          (function loop() {
+            if (!on) return;
+            if (v.readyState >= 2 && v.videoWidth) {
+              const w = Math.min(640, v.videoWidth), h = Math.round(w * v.videoHeight / v.videoWidth);
+              cv.width = w; cv.height = h; cx.drawImage(v, 0, 0, w, h);
+              const r = window.jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+              if (r && r.data) {
+                const c = tvCodeFrom(r.data);
+                if (c) { tvCodeEl.value = c; tvScanStop(); verifyTv(); return; }
+                tvMsgEl.textContent = "That QR code is not the TV code.";
+              }
+            }
+            requestAnimationFrame(loop);
+          })();
+        }).catch(() => { tvMsgEl.textContent = "Camera is blocked. Allow the camera for this page, or type the code from the TV."; });
+      });
+    }
+    document.getElementById("tv-go").addEventListener("click", verifyTv);
+    document.getElementById("tv-scan").addEventListener("click", scanTv);
+    tvCodeEl.addEventListener("keydown", e => { if (e.key === "Enter") verifyTv(); });
+
     async function sendMessage() {
       const content = messageInput.value.trim();
 
@@ -894,7 +969,8 @@
           p_room: currentRoom,
           p_username: staffId || shinysideId,
           p_content: content,
-          p_device: deviceId
+          p_device: deviceId,
+          p_tv: chatPass
         });
 
         if (error) throw error;
@@ -913,6 +989,7 @@
           }
           showToast(msg, 5000);
           if (result.code === "slow") startCooldown(5);
+          if (result.code === "onsite") { setChatPass(null); showTvPanel(); }
         }
       } catch (error) {
         console.error("Could not send message:", error);
@@ -1039,23 +1116,24 @@
     }
     // ---------- staff sign-in (admins only can post as brand/reserved names) ----------
     const staffPanel = document.getElementById("staff-panel");
-    function staffUI(signedInName) {
+    function staffUI(signedInName, role) {
       document.getElementById("staff-login").hidden = !!signedInName;
       document.getElementById("staff-on").hidden = !signedInName;
-      if (signedInName) document.getElementById("staff-who").textContent = "Signed in as " + signedInName + " (admin).";
+      document.getElementById("staff-brand").hidden = role !== "admin";
+      if (signedInName) document.getElementById("staff-who").textContent = "Signed in as " + signedInName + " (" + (role || "staff") + "). Use the ID button to change your posting name.";
     }
     async function applyStaffSession() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) { staffId = null; staffUI(null); setHandleDisplay(); return; }
         const { data: me } = await supabase.rpc("admin_me");
-        if (me && me.role === "admin") {
+        if (me && ["admin", "manager", "bartender"].includes(me.role)) {
           if (!staffId) staffId = me.name || "Shiny Happy Brewing";
-          staffUI(me.name);
+          staffUI(me.name, me.role);
         } else {
           await supabase.auth.signOut();
           staffId = null; staffUI(null);
-          if (me) showToast("Staff posting under brand names is for admins only.");
+          if (me) showToast("That account does not have chat staff access.");
         }
       } catch (error) {
         console.error("Staff session check failed:", error);
